@@ -215,9 +215,10 @@ if (localStorage.getItem("sultan_cookie_consent") === null) {
 document.getElementById("wizShowMatchesBtn").addEventListener("click", async () => {
         if (selectedGoals.size === 0) return alert("Please select at least one option!");
 
-        localStorage.setItem("sultan_wizard_seen", "true");
+localStorage.setItem("sultan_wizard_seen", "true");
         document.getElementById("quickStartFinger")?.remove();
         const goalsArr = Array.from(selectedGoals);
+        saveGeneratedTodo(goalsArr);
         const wantsTeach = goalsArr.includes("Teach");
         const wantsPartners = goalsArr.includes("Partners");
         const eduCategories = goalsArr.filter(g => g !== "Teach" && g !== "Partners");
@@ -287,4 +288,105 @@ document.getElementById("wizShowMatchesBtn").addEventListener("click", async () 
     });
 }
 
-document.addEventListener("DOMContentLoaded", injectWizardModal);
+function saveGeneratedTodo(goalsArr) {
+    const goalTasksMap = {
+        "Languages": [
+            { id: "lang_edu", label: "Browse Language Educators ↗", href: "tutors.html?cat=Languages" },
+            { id: "lang_ex", label: "Explore Cultural Exchange ↗", href: "exchange.html" }
+        ],
+        "Tech & Coding": [
+            { id: "tech_edu", label: "Find Tech & Coding Mentors ↗", href: "tutors.html?cat=Tech+%26+Coding" }
+        ],
+        "Music & Arts": [
+            { id: "music_taraz", label: "Discover TARAZ (National Music) ↗", href: "taraz.html" },
+            { id: "music_musico", label: "Explore MUSICO & Karaoke ↗", href: "musico.html" }
+        ],
+        "Coaching & Skills": [
+            { id: "coach_edu", label: "Explore Coaching & Prep ↗", href: "tutors.html?cat=Coaching+%26+Skills" },
+            { id: "coach_lib", label: "Check Library & Guides ↗", href: "shop.html" }
+        ],
+        "Partners": [
+            { id: "part_board", label: "Find Study / Project Partners ↗", href: "tutors.html?tab=partners" },
+            { id: "part_swap", label: "Try Free Skill Swap ↗", href: "skill-swap.html" }
+        ],
+        "Teach": [
+            { id: "teach_card", label: "Create Educator Card ↗", href: "dashboard.html?mode=educator" },
+            { id: "teach_club", label: "Host a Live Club ↗", href: "clubs.html" }
+        ]
+    };
+
+    const items = [];
+    goalsArr.forEach(g => {
+        (goalTasksMap[g] || []).forEach(t => {
+            if (!items.some(x => x.id === t.id)) items.push({ ...t, done: false });
+        });
+    });
+
+    if (items.length > 0) {
+        localStorage.setItem("sultan_todo_list", JSON.stringify(items));
+        localStorage.removeItem("sultan_todo_minimized");
+        renderFloatingTodo();
+    }
+}
+
+function renderFloatingTodo() {
+    let list;
+    try {
+        list = JSON.parse(localStorage.getItem("sultan_todo_list") || "null");
+    } catch { list = null; }
+
+    document.getElementById("floatingTodoBox")?.remove();
+    if (!Array.isArray(list) || list.length === 0) return;
+
+    const isMin = localStorage.getItem("sultan_todo_minimized") === "1";
+    const doneCount = list.filter(x => x.done).length;
+    const allDone = doneCount === list.length;
+
+    const box = document.createElement("div");
+    box.id = "floatingTodoBox";
+    box.className = `todo-float-box ${isMin ? "minimized" : ""}`;
+    box.innerHTML = `
+        <div class="todo-float-header">
+            <span>✨ Your Path (${doneCount}/${list.length})</span>
+            <div class="todo-hdr-actions">
+                <button type="button" class="todo-hdr-btn" id="todoMinBtn" title="${isMin ? 'Expand' : 'Minimize'}">${isMin ? '+' : '−'}</button>
+                <button type="button" class="todo-hdr-btn" id="todoCloseBtn" title="Dismiss List">&times;</button>
+            </div>
+        </div>
+        <div class="todo-float-body">
+            ${list.map((item, idx) => `
+                <div class="todo-item-row ${item.done ? "done" : ""}">
+                    <input type="checkbox" class="todo-chk" data-idx="${idx}" ${item.done ? "checked" : ""}>
+                    <a href="${escapeHTML(item.href)}" class="todo-link">${escapeHTML(item.label)}</a>
+                </div>
+            `).join("")}
+            ${allDone ? `<div class="todo-done-banner">🎉 Great! All picks explored!</div>` : ""}
+        </div>
+    `;
+    document.body.appendChild(box);
+
+    box.querySelector("#todoMinBtn").addEventListener("click", () => {
+        const nextMin = !box.classList.contains("minimized");
+        localStorage.setItem("sultan_todo_minimized", nextMin ? "1" : "0");
+        renderFloatingTodo();
+    });
+
+    box.querySelector("#todoCloseBtn").addEventListener("click", () => {
+        localStorage.removeItem("sultan_todo_list");
+        box.remove();
+    });
+
+    box.querySelectorAll(".todo-chk").forEach(chk => {
+        chk.addEventListener("change", () => {
+            const i = parseInt(chk.dataset.idx, 10);
+            list[i].done = chk.checked;
+            localStorage.setItem("sultan_todo_list", JSON.stringify(list));
+            renderFloatingTodo();
+        });
+    });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    injectWizardModal();
+    renderFloatingTodo();
+});
