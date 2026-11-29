@@ -114,8 +114,6 @@ function injectWizardModal() {
     }
 
 function openWizard(forceStep2 = false) {
-        localStorage.setItem("sultan_wizard_seen", "true");
-        document.getElementById("quickStartFinger")?.remove();
         modal.classList.remove("hidden");
         document.body.classList.add("modal-open");
         refreshCookieBox();
@@ -136,10 +134,9 @@ function openWizard(forceStep2 = false) {
         }
     }
 
-    function closeWizard() {
+function closeWizard() {
         modal.classList.add("hidden");
         document.body.classList.remove("modal-open");
-        localStorage.setItem("sultan_wizard_seen", "true");
         if (localStorage.getItem("sultan_cookie_consent") === null && window.showBottomCookieBanner) {
             window.showBottomCookieBanner();
         }
@@ -215,10 +212,11 @@ if (localStorage.getItem("sultan_cookie_consent") === null) {
         });
     });
 
-    document.getElementById("wizShowMatchesBtn").addEventListener("click", async () => {
+document.getElementById("wizShowMatchesBtn").addEventListener("click", async () => {
         if (selectedGoals.size === 0) return alert("Please select at least one option!");
 
         localStorage.setItem("sultan_wizard_seen", "true");
+        document.getElementById("quickStartFinger")?.remove();
         const goalsArr = Array.from(selectedGoals);
         const wantsTeach = goalsArr.includes("Teach");
         const wantsPartners = goalsArr.includes("Partners");
