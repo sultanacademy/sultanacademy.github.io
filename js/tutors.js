@@ -230,7 +230,7 @@ function renderEducators() {
             </div>
             <div class="tutor-footer">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div class="tutor-price">${escapeHTML(t.price)}</div>
+                    <div class="tutor-price"><span style="font-size:11px; color:#94a3b8; font-weight:500;">Rate:</span> ${escapeHTML(/^\d+([.,]\d+)?$/.test((t.price || "").trim()) ? `$${t.price.trim()} / hr` : t.price)}</div>
                     <div style="display:flex; gap:6px;">
                         <button class="btn-reviews open-reviews-btn" data-id="${t.id}" data-name="${escapeHTML(t.name)}" type="button"><i class="fas fa-star"></i> Reviews (${tutorRevs.length})</button>
                         <button class="btn-secondary-sm share-tutor-btn" data-id="${t.id}" type="button" title="Copy Share Link"><i class="fas fa-share-alt"></i></button>
