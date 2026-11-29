@@ -201,13 +201,6 @@ if (localStorage.getItem("sultan_cookie_consent") === null) {
         step2.classList.remove("hidden");
     });
 
-    document.getElementById("wizChangeUserBtn").addEventListener("click", () => {
-        localStorage.removeItem("sultan_user");
-        localStorage.removeItem("sultan_token");
-        document.getElementById("navStartBtn")?.classList.remove("hidden");
-        step2.classList.add("hidden");
-        step1.classList.remove("hidden");
-    });
 
     document.getElementById("wizBackBtn").addEventListener("click", () => {
         step3.classList.add("hidden");
