@@ -101,7 +101,7 @@ async function loadEducators() {
     injectSearchAndQuickFilters();
 
     const [{ data: tutors, error }, { data: reviews }] = await Promise.all([
-        supabase.from("tutors").select("id, name, owner_username, avatar_url, category, language, subject, price, discord_channel, offers_live_sessions, offers_free_trial, cal_link, skill_swap_wanted, status").eq("status", "approved").order("id", { ascending: false }),
+        supabase.from("tutors").select("id, name, bio, owner_username, avatar_url, category, language, subject, price, discord_channel, offers_live_sessions, offers_free_trial, cal_link, skill_swap_wanted, status").eq("status", "approved").order("id", { ascending: false }),
         supabase.from("reviews").select("*").order("created_at", { ascending: false })
     ]);
 
@@ -220,7 +220,7 @@ function renderEducators() {
                     <div class="tutor-rating">${ratingText}</div>
                 </div>
             </div>
-            <p class="tutor-bio">Category: <b>${escapeHTML(mainCat)}</b> • Teaching <b>${flag} ${escapeHTML(t.language)}</b></p>
+            <p class="tutor-bio">${t.bio ? `${escapeHTML(t.bio)}<br><small style="color:#94a3b8;">` : ''}${escapeHTML(mainCat)} • ${flag} ${escapeHTML(t.language)}${t.bio ? '</small>' : ''}</p>
             <div class="tutor-tags">
                 <span>${escapeHTML(mainCat)}</span>
                 <span>${flag} ${escapeHTML(t.language)}</span>
