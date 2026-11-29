@@ -117,6 +117,7 @@
                         <div class="form-group"><label>Language / Skill (max 25) *</label><input type="text" id="tutorLanguage" maxlength="25" required placeholder="e.g. German / Guitar"></div>
                     </div>
                     <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>
+                <div class="form-group"><label>Short Bio & Experience (max 160)</label><textarea id="tutorBio" rows="2" maxlength="160" placeholder="Briefly describe your teaching style or experience..."></textarea></div>
                     <div class="form-group">
                         <label>Profile Photo (Direct URL) *</label>
                         <div style="display: flex; gap: 8px;">
@@ -124,7 +125,7 @@
                             <a href="https://postimages.org/" target="_blank" rel="noopener" style="background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap;">Upload Photo</a>
                         </div>
                     </div>
-                    <div class="form-group"><label>Sultan Academy Discord Room Link *</label><input type="url" id="tutorDiscordChannel" required placeholder="https://discord.com/channels/1506203530023931977/..."></div>
+                    <div class="form-group"><label>Sultan Academy Discord Room Link (Optional — leave empty if no room yet)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="https://discord.com/channels/1506203530023931977/..."></div>
                     <div class="form-group checkbox-group">
                         <input type="checkbox" id="tutorOffersLive"><label for="tutorOffersLive">I offer live sessions on Sultan Academy Discord.</label>
                     </div>
@@ -347,7 +348,8 @@
                 avatar_url: document.getElementById("tutorAvatar").value.trim(),
                 language: document.getElementById("tutorLanguage").value.trim(),
                 subject: document.getElementById("tutorSubject").value.trim(),
-                discord_channel: document.getElementById("tutorDiscordChannel").value.trim(),
+                bio: document.getElementById("tutorBio").value.trim(),
+                discord_channel: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
                 offers_live_sessions: document.getElementById("tutorOffersLive").checked,
                 offers_free_trial: document.getElementById("tutorOffersTrial").checked,
                 cal_link: document.getElementById("tutorCalLink").value.trim(),
