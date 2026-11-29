@@ -17,7 +17,7 @@ function injectWizardModal() {
                 <p style="font-size:13px; color:#94a3b8; margin-bottom:16px;">Sign in or create a new account. Your browser can save your password automatically.</p>
                 
                 <form id="wizAuthForm" autocomplete="on" style="display:flex; flex-direction:column; gap:10px;">
-                    <input type="text" id="wizUsernameInput" name="username" autocomplete="username" maxlength="20" required placeholder="Username (e.g. sultan99)" style="padding:12px 15px; border-radius:12px; border:1px solid #334155; background:#1e293b; color:white;">
+                    <input type="text" id="wizUsernameInput" name="username" autocomplete="username" maxlength="20" required placeholder="Username" style="padding:12px 15px; border-radius:12px; border:1px solid #334155; background:#1e293b; color:white;">
                     <input type="password" id="wizPasswordInput" name="password" autocomplete="current-password" minlength="4" maxlength="32" required placeholder="Password / PIN (min 4 chars)" style="padding:12px 15px; border-radius:12px; border:1px solid #334155; background:#1e293b; color:white;">
                     <button type="submit" id="wizStep1NextBtn" class="submit-profile-btn" style="margin:0;">Sign In / Create & Continue <i class="fas fa-arrow-right"></i></button>
                 </form>
@@ -150,7 +150,9 @@ function injectWizardModal() {
         }
     }
 
+    window.openQuickStartWizard = openWizard;
     const isHome = window.location.pathname.endsWith("index.html") || window.location.pathname === "/";
+
     if (isHome && !localStorage.getItem("sultan_wizard_seen")) {
         setTimeout(() => openWizard(false), 600);
     }
@@ -191,10 +193,10 @@ function injectWizardModal() {
             return alert(data?.error || "Login error. Try again.");
         }
 
-        localStorage.setItem("sultan_user", data.username);
+localStorage.setItem("sultan_user", data.username);
         localStorage.setItem("sultan_token", data.token);
-        const navTxt = document.getElementById("navStartText");
-        if (navTxt) navTxt.innerText = `Account • ${data.username}`;
+        document.getElementById("navStartBtn")?.classList.add("hidden");
+        document.getElementById("wizUserDisplay").innerText = data.username;
         document.getElementById("wizUserDisplay").innerText = data.username;
         step1.classList.add("hidden");
         step2.classList.remove("hidden");
