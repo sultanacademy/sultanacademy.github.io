@@ -14,7 +14,7 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-    if (e.request.method !== 'GET' || e.request.url.includes('supabase.co')) return;
+    if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
     e.respondWith(
         fetch(e.request)
             .then(res => {
