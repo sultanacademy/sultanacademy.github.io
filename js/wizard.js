@@ -24,12 +24,8 @@ function injectWizardModal() {
             </div>
 
             <div id="wizStep2" class="hidden">
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+<div style="margin-bottom:8px;">
                     <span class="wizard-step-badge" style="margin:0;">STEP 2 OF 3 • MULTIPLE CHOICE</span>
-                    <div style="display:flex; gap:12px; align-items:center;">
-                        <button type="button" id="wizChangeUserBtn" style="background:transparent; border:none; color:#94a3b8; font-size:11px; cursor:pointer;"><i class="fas fa-user-edit"></i> Switch User</button>
-                        <a href="dashboard.html" style="font-size:12px; color:#10b981; font-weight:600;"><i class="fas fa-sliders-h"></i> Workspace</a>
-                    </div>
                 </div>
                 <h3 style="font-size:19px; margin-bottom:4px;">Hi <span id="wizUserDisplay" style="color:#38bdf8;">Explorer</span>, select everything you want today:</h3>
                 
