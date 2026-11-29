@@ -10,7 +10,6 @@ function injectWizardModal() {
         <div class="wizard-card">
             <button class="auth-close-btn" id="closeWizardBtn" type="button">&times;</button>
 
-            <!-- STEP 1: SECURE USERNAME + PASSWORD (GOOGLE AUTO-SAVE READY) -->
             <div id="wizStep1">
                 <span class="wizard-step-badge">STEP 1 OF 3 • ACCOUNT & QUICK START</span>
                 <h3 style="font-size:22px; margin-bottom:6px;">Welcome to Sultan Academy</h3>
@@ -24,7 +23,6 @@ function injectWizardModal() {
                 <button type="button" id="wizSkipToGoalsBtn" style="background:transparent; border:none; color:#94a3b8; font-size:12px; cursor:pointer; margin-top:10px; width:100%;">Skip & browse as guest →</button>
             </div>
 
-            <!-- STEP 2: MULTIPLE CHOICE INTENT SELECTION -->
             <div id="wizStep2" class="hidden">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
                     <span class="wizard-step-badge" style="margin:0;">STEP 2 OF 3 • MULTIPLE CHOICE</span>
@@ -84,7 +82,6 @@ function injectWizardModal() {
                 </button>
             </div>
 
-            <!-- STEP 3 -->
             <div id="wizStep3" class="hidden">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                     <span class="wizard-step-badge" style="margin:0;">STEP 3 OF 3 • YOUR MATCHES</span>
@@ -152,7 +149,6 @@ function injectWizardModal() {
 
     window.openQuickStartWizard = openWizard;
     const isHome = window.location.pathname.endsWith("index.html") || window.location.pathname === "/";
-
     if (isHome && !localStorage.getItem("sultan_wizard_seen")) {
         setTimeout(() => openWizard(false), 600);
     }
@@ -190,14 +186,14 @@ function injectWizardModal() {
         btn.innerHTML = `Sign In / Create & Continue <i class="fas fa-arrow-right"></i>`;
 
         if (error || !data || !data.ok) {
-            return alert(data?.error || "Login error. Try again.");
+            return alert(data?.error || error?.message || "Login error. Try again.");
         }
 
-localStorage.setItem("sultan_user", data.username);
+        localStorage.setItem("sultan_user", data.username);
         localStorage.setItem("sultan_token", data.token);
         document.getElementById("navStartBtn")?.classList.add("hidden");
         document.getElementById("wizUserDisplay").innerText = data.username;
-        document.getElementById("wizUserDisplay").innerText = data.username;
+        window.maybePromptPush?.();
         step1.classList.add("hidden");
         step2.classList.remove("hidden");
     });
@@ -211,8 +207,7 @@ localStorage.setItem("sultan_user", data.username);
     document.getElementById("wizChangeUserBtn").addEventListener("click", () => {
         localStorage.removeItem("sultan_user");
         localStorage.removeItem("sultan_token");
-        const navTxt = document.getElementById("navStartText");
-        if (navTxt) navTxt.innerText = "Sign In / Quick Start";
+        document.getElementById("navStartBtn")?.classList.remove("hidden");
         step2.classList.add("hidden");
         step1.classList.remove("hidden");
     });
