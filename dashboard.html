@@ -85,21 +85,34 @@
             </div>
 
             <div id="panelCard" class="dash-card">
-                <div class="discord-advantage-banner" style="margin-bottom: 20px;">
+                <div class="discord-advantage-banner" style="margin-bottom: 18px;">
                     <i class="fab fa-discord"></i>
                     <div>
                         <strong>Sultan Academy Discord Exclusivity</strong>
-                        <p>💡 Opening your personal classroom inside Sultan Academy Discord boosts student trust & traffic 3x!</p>
+                        <p>💡 Your personal Discord Text & Voice rooms are automatically created upon approval!</p>
                     </div>
                 </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
-                    <h4 id="eduFormTitle" style="margin:0;">Create Your Educator Card</h4>
-                    <div id="eduCardStatusWrap" style="display:flex; align-items:center; gap:8px;">
-                        <span id="eduStatusBadge" class="status-pill">Not Submitted</span>
-                        <a id="eduLiveCardLink" href="#" target="_blank" class="hidden" style="font-size:12px; color:#38bdf8; font-weight:600;">View Live Card ↗</a>
+                <!-- MÜƏLLİM SÜRƏTLİ KOPYALA VƏ PAUSE PANELİ -->
+                <div id="eduQuickPanel" class="hidden" style="background:#0f172a; border:1px solid #334155; border-radius:16px; padding:16px; margin-bottom:20px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-size:12px; color:#94a3b8;">Card Status:</span>
+                            <span id="eduStatusBadge" class="status-pill">PENDING</span>
+                        </div>
+                        <button type="button" id="eduPauseBtn" class="btn-secondary-sm hidden"><i class="fas fa-pause"></i> Pause Card</button>
+                    </div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <button type="button" id="eduCopyJitsiBtn" class="btn-secondary-sm" style="border-color:#0ea5e9; color:#38bdf8;"><i class="fas fa-video"></i> Copy My Jitsi Link</button>
+                        <button type="button" id="eduCopyCardBtn" class="btn-secondary-sm hidden" style="border-color:#10b981; color:#10b981;"><i class="fas fa-share-alt"></i> Copy Public Card Link</button>
+                        <button type="button" id="eduCopyCalBtn" class="btn-secondary-sm hidden" style="border-color:#818cf8; color:#a5b4fc;"><i class="fas fa-calendar-alt"></i> Copy Cal.com Link</button>
+                    </div>
+                    <div id="eduCalRedAlert" class="hidden" style="background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; padding:9px 12px; border-radius:10px; font-size:12px;">
+                        <i class="fas fa-exclamation-circle"></i> <b>Cal.com is not connected!</b> Add your Cal.com link below & paste your Jitsi link inside it so students can book 1-on-1 times.
                     </div>
                 </div>
+
+                <h4 id="eduFormTitle" style="margin-bottom:14px;">Create Your Educator Card</h4>
 
                 <form id="tutorApplicationForm" class="educator-form">
                     <div class="form-row">
@@ -130,10 +143,10 @@
                             <a href="https://postimages.org/" target="_blank" rel="noopener" style="background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap;">Upload Photo</a>
                         </div>
                     </div>
-                   <div class="form-row">
-                    <div class="form-group"><label>Your Discord Username (For Auto-Room & Mod Role)</label><input type="text" id="tutorDiscordUser" maxlength="35" placeholder="e.g. sultan.alizada"></div>
-                    <div class="form-group"><label>Existing Discord Room Link (Optional)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="Leave empty — auto-created on approval"></div>
-                </div>
+                    <div class="form-group">
+                        <label>Your Exact Discord Username (For Auto-Created Room & Mod Role) *</label>
+                        <input type="text" id="tutorDiscordUser" maxlength="35" required placeholder="Your exact Discord username">
+                    </div>
                     <div class="form-group checkbox-group">
                         <input type="checkbox" id="tutorOffersLive"><label for="tutorOffersLive">I offer live sessions on Sultan Academy Discord.</label>
                     </div>
@@ -147,7 +160,10 @@
                     <div class="form-group">
                         <label>Cal.com Link (Optional)</label>
                         <input type="url" id="tutorCalLink" maxlength="300" placeholder="https://cal.com/your-name/session">
-                        <a href="https://youtu.be/80enIW1-26w?si=gdKzJYIsT5YGtfOl" target="_blank" class="cal-video-link" rel="noopener"><i class="fab fa-youtube"></i> Cal.com Setup Video</a>
+                        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; align-items:center;">
+                            <a href="https://youtu.be/80enIW1-26w?si=gdKzJYIsT5YGtfOl" target="_blank" class="cal-video-link" rel="noopener"><i class="fab fa-youtube"></i> Cal.com Setup Video</a>
+                            <span style="font-size:11px; color:#fcd34d;">💡 Don't forget to paste your Jitsi link in Cal.com (Location → Link)!</span>
+                        </div>
                     </div>
                     <button type="submit" class="submit-profile-btn" id="eduSubmitBtn">Submit Educator Card</button>
                 </form>
@@ -174,7 +190,13 @@
                     </div>
                     <div class="form-group"><label>Club Title (max 45) *</label><input type="text" id="evTitle" maxlength="45" required></div>
                     <div class="form-group"><label>Description (max 160) *</label><input type="text" id="evDesc" maxlength="160" required></div>
-                    <div class="form-group"><label>Sultan Academy Discord Link *</label><input type="url" id="evDiscord" maxlength="300" required></div>
+                    <div class="form-group">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <label>Sultan Academy Discord Room Link *</label>
+                            <button type="button" id="useMyVoiceRoomBtn" class="btn-secondary-sm hidden" style="font-size:11px; padding:3px 10px; border-color:#5865F2; color:#a5b4fc;">🎙️ Use My Educator Voice Room</button>
+                        </div>
+                        <input type="url" id="evDiscord" maxlength="300" required>
+                    </div>
                     <button type="submit" id="evSubmitBtn" class="submit-profile-btn" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">Submit Club</button>
                 </form>
             </div>
@@ -201,6 +223,8 @@
         const educatorSec = document.getElementById("educatorSection");
         const roleSub = document.getElementById("dashRoleSubtitle");
 
+        let myTutorCard = null;
+
         function setMode(mode) {
             localStorage.setItem("sultan_role", mode);
             const isDual = localStorage.getItem("sultan_dual_unlocked") === "true" || mode === "educator";
@@ -226,14 +250,8 @@
         const pCard = document.getElementById("panelCard");
         const pClub = document.getElementById("panelClub");
 
-        subCard.addEventListener("click", () => {
-            subCard.classList.add("active"); subClub.classList.remove("active");
-            pCard.classList.remove("hidden"); pClub.classList.add("hidden");
-        });
-        subClub.addEventListener("click", () => {
-            subClub.classList.add("active"); subCard.classList.remove("active");
-            pClub.classList.remove("hidden"); pCard.classList.add("hidden");
-        });
+        subCard.addEventListener("click", () => { subCard.classList.add("active"); subClub.classList.remove("active"); pCard.classList.remove("hidden"); pClub.classList.add("hidden"); });
+        subClub.addEventListener("click", () => { subClub.classList.add("active"); subCard.classList.remove("active"); pClub.classList.remove("hidden"); pCard.classList.add("hidden"); });
 
         let activeUser = cleanHandle(localStorage.getItem("sultan_user"));
         let activeToken = localStorage.getItem("sultan_token");
@@ -244,18 +262,70 @@
             const { data } = await supabase.rpc("get_my_own_tutor_card", { p_username: activeUser, p_token: activeToken });
             if (data && data.length > 0) {
                 const t = data[0];
+                myTutorCard = t;
+
+                document.getElementById("eduQuickPanel").classList.remove("hidden");
                 document.getElementById("eduFormTitle").innerText = "✏️ Edit Your Educator Card";
                 document.getElementById("eduSubmitBtn").innerText = "Save Card Changes (Re-submits for Review)";
+
                 const badge = document.getElementById("eduStatusBadge");
                 badge.innerText = t.status.toUpperCase();
-                badge.style.color = t.status === "approved" ? "#10b981" : "#f59e0b";
-                const liveLink = document.getElementById("eduLiveCardLink");
-                if (t.status === "approved") {
-                    liveLink.href = `tutors.html?educator=${t.id}`;
-                    liveLink.classList.remove("hidden");
+                badge.style.color = t.status === "approved" ? "#10b981" : (t.status === "paused" ? "#f59e0b" : "#38bdf8");
+
+                const pauseBtn = document.getElementById("eduPauseBtn");
+                if (t.status === "approved" || t.status === "paused") {
+                    pauseBtn.classList.remove("hidden");
+                    pauseBtn.innerHTML = t.status === "paused" ? '<i class="fas fa-play"></i> Resume Card (Go Live)' : '<i class="fas fa-pause"></i> Pause Card';
                 } else {
-                    liveLink.classList.add("hidden");
+                    pauseBtn.classList.add("hidden");
                 }
+
+                const roomToken = btoa(`${t.id}:${t.name}:SultanAcad`).replace(/[^a-zA-Z0-9]/g, "").slice(0, 10);
+                const myJitsiUrl = `${window.location.origin}/classroom.html?room=SultanAcad-${t.id}-${roomToken}`;
+                document.getElementById("eduCopyJitsiBtn").onclick = () => {
+                    navigator.clipboard.writeText(myJitsiUrl);
+                    document.getElementById("eduCopyJitsiBtn").innerHTML = '<i class="fas fa-check"></i> Jitsi Link Copied!';
+                    setTimeout(() => document.getElementById("eduCopyJitsiBtn").innerHTML = '<i class="fas fa-video"></i> Copy My Jitsi Link', 2000);
+                };
+
+                const copyCardBtn = document.getElementById("eduCopyCardBtn");
+                if (t.status === "approved") {
+                    copyCardBtn.classList.remove("hidden");
+                    copyCardBtn.onclick = () => {
+                        navigator.clipboard.writeText(`${window.location.origin}/tutors.html?educator=${t.id}`);
+                        copyCardBtn.innerHTML = '<i class="fas fa-check"></i> Card Link Copied!';
+                        setTimeout(() => copyCardBtn.innerHTML = '<i class="fas fa-share-alt"></i> Copy Public Card Link', 2000);
+                    };
+                } else {
+                    copyCardBtn.classList.add("hidden");
+                }
+
+                const copyCalBtn = document.getElementById("eduCopyCalBtn");
+                const calAlert = document.getElementById("eduCalRedAlert");
+                if (t.cal_link && t.cal_link.trim()) {
+                    calAlert.classList.add("hidden");
+                    copyCalBtn.classList.remove("hidden");
+                    copyCalBtn.onclick = () => {
+                        navigator.clipboard.writeText(t.cal_link);
+                        copyCalBtn.innerHTML = '<i class="fas fa-check"></i> Cal.com Copied!';
+                        setTimeout(() => copyCalBtn.innerHTML = '<i class="fas fa-calendar-alt"></i> Copy Cal.com Link', 2000);
+                    };
+                } else {
+                    copyCalBtn.classList.add("hidden");
+                    calAlert.classList.remove("hidden");
+                }
+
+                // Live Club üçün səsli otaq düyməsi
+                const voiceBtn = document.getElementById("useMyVoiceRoomBtn");
+                if (t.discord_voice_id || t.discord_channel) {
+                    voiceBtn.classList.remove("hidden");
+                    voiceBtn.onclick = () => {
+                        document.getElementById("evDiscord").value = t.discord_voice_id
+                            ? `https://discord.com/channels/1506203530023931977/${t.discord_voice_id}`
+                            : t.discord_channel;
+                    };
+                }
+
                 document.getElementById("tutorName").value = t.name || "";
                 document.getElementById("tutorEmail").value = t.email || "";
                 document.getElementById("tutorPrice").value = t.price || "";
@@ -264,14 +334,19 @@
                 document.getElementById("tutorLanguage").value = t.language || "";
                 document.getElementById("tutorSubject").value = t.subject || "";
                 document.getElementById("tutorBio").value = t.bio || "";
-                document.getElementById("tutorDiscordChannel").value = t.discord_channel || "";
+                document.getElementById("tutorDiscordUser").value = t.discord_username || "";
                 document.getElementById("tutorOffersLive").checked = !!t.offers_live_sessions;
                 document.getElementById("tutorOffersTrial").checked = !!t.offers_free_trial;
                 document.getElementById("tutorSwapWanted").value = t.skill_swap_wanted || "";
                 document.getElementById("tutorCalLink").value = t.cal_link || "";
-                document.getElementById("tutorDiscordUser").value = t.discord_username || "";
             }
         }
+
+        document.getElementById("eduPauseBtn").addEventListener("click", async () => {
+            const { data } = await supabase.rpc("toggle_my_tutor_pause", { p_username: activeUser, p_token: activeToken });
+            if (data && data.ok) loadMyOwnCard();
+            else alert(data?.error || "Could not change status.");
+        });
 
         async function loadUserState() {
             const box = document.getElementById("identitySetupBox");
@@ -331,10 +406,7 @@
 
         document.getElementById("tutorApplicationForm").addEventListener("submit", async (e) => {
             e.preventDefault();
-            if (!activeUser || !activeToken) {
-                alert("Please sign in above first to save your Educator Card!");
-                return;
-            }
+            if (!activeUser || !activeToken) return alert("Please sign in above first to save your Educator Card!");
             const btn = document.getElementById("eduSubmitBtn");
             btn.disabled = true;
 
@@ -349,7 +421,7 @@
                 p_subject: document.getElementById("tutorSubject").value.trim(),
                 p_bio: document.getElementById("tutorBio").value.trim(),
                 p_avatar: document.getElementById("tutorAvatar").value.trim(),
-                p_discord: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
+                p_discord: "",
                 p_live: document.getElementById("tutorOffersLive").checked,
                 p_trial: document.getElementById("tutorOffersTrial").checked,
                 p_swap: document.getElementById("tutorSwapWanted").value.trim(),
