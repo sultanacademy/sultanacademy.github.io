@@ -130,7 +130,10 @@
                             <a href="https://postimages.org/" target="_blank" rel="noopener" style="background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap;">Upload Photo</a>
                         </div>
                     </div>
-                    <div class="form-group"><label>Sultan Academy Discord Room Link (Optional)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="https://discord.com/channels/1506203530023931977/..."></div>
+                   <div class="form-row">
+                    <div class="form-group"><label>Your Discord Username (For Auto-Room & Mod Role)</label><input type="text" id="tutorDiscordUser" maxlength="35" placeholder="e.g. sultan.alizada"></div>
+                    <div class="form-group"><label>Existing Discord Room Link (Optional)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="Leave empty — auto-created on approval"></div>
+                </div>
                     <div class="form-group checkbox-group">
                         <input type="checkbox" id="tutorOffersLive"><label for="tutorOffersLive">I offer live sessions on Sultan Academy Discord.</label>
                     </div>
@@ -266,6 +269,7 @@
                 document.getElementById("tutorOffersTrial").checked = !!t.offers_free_trial;
                 document.getElementById("tutorSwapWanted").value = t.skill_swap_wanted || "";
                 document.getElementById("tutorCalLink").value = t.cal_link || "";
+                document.getElementById("tutorDiscordUser").value = t.discord_username || "";
             }
         }
 
@@ -349,7 +353,8 @@
                 p_live: document.getElementById("tutorOffersLive").checked,
                 p_trial: document.getElementById("tutorOffersTrial").checked,
                 p_swap: document.getElementById("tutorSwapWanted").value.trim(),
-                p_cal: document.getElementById("tutorCalLink").value.trim()
+                p_cal: document.getElementById("tutorCalLink").value.trim(),
+                p_discord_user: document.getElementById("tutorDiscordUser").value.trim()
             });
 
             if (!error && data && data.ok) {
