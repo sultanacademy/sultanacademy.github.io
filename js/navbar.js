@@ -126,8 +126,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             <i class="fas fa-bars"></i>
         </button>
 
-        <div class="top-utility-bar">
-            ${!isLoggedIn ? `<button id="navStartBtn" class="top-start-btn pulse-quick-start" type="button"><i class="fas fa-bolt"></i> Quick Start</button>` : ''}
+<div class="top-utility-bar">
+            ${!isLoggedIn ? `
+                <div style="position:relative; display:inline-flex; align-items:center;">
+                    <button id="navStartBtn" class="top-start-btn pulse-quick-start" type="button"><i class="fas fa-bolt"></i> Quick Start</button>
+                    ${!localStorage.getItem("sultan_wizard_seen") ? `<span id="quickStartFinger" class="qs-finger-hint">👆</span>` : ''}
+                </div>` : ''}
             <button id="openSettingsBtn" class="settings-gear-btn" type="button" title="Settings & Account">
                 <i class="fas fa-cog"></i>
             </button>
