@@ -180,15 +180,16 @@
                 supabase.from('account_feedback').select('*').order('id', { ascending: false })
             ]);
 
+window._adminTutorsCache = t.data || [];
             document.getElementById("tutorsTableBody").innerHTML = (t.data || []).map(x => `
                 <tr>
                     <td><img src="${safeUrl(x.avatar_url, 'your-photo.jpg')}" class="avatar-preview" onerror="this.src='your-photo.jpg'"></td>
-                    <td><strong>${escapeHTML(x.name)}</strong>${x.offers_free_trial ? '<br><small style="color:#10b981;">🎁 Free Trial</small>' : ''}</td>
+                    <td><strong>${escapeHTML(x.name)}</strong>${x.offers_free_trial ? '<br><small style="color:#10b981;">🎁 Free Trial</small>' : ''}<br><a href="tutors.html?educator=${x.id}" target="_blank" style="font-size:11px; color:#38bdf8;">Card Link ↗</a></td>
                     <td><a href="mailto:${escapeHTML(x.email || '')}" style="color:#38bdf8;">${escapeHTML(x.email || 'N/A')}</a></td>
                     <td><b>${escapeHTML(x.category || 'Languages')}</b><br><small style="color:#94a3b8;">${escapeHTML(x.language)} • ${escapeHTML(x.subject)}</small></td>
                     <td>${escapeHTML(x.price)}</td>
                     <td style="display:flex; gap:6px;">
-                        ${x.status === 'pending' ? `<button class="btn-approve adm-app-btn" data-t="tutors" data-id="${x.id}">Approve</button>` : '<span style="color:#10b981;font-weight:700;">Active</span>'}
+                        ${x.status === 'pending' ? `<button class="btn-approve adm-app-btn" data-t="tutors" data-id="${x.id}">Approve & Discord</button>` : '<span style="color:#10b981;font-weight:700;">Active</span>'}
                         <button class="btn-delete adm-del-btn" data-t="tutors" data-id="${x.id}">Delete</button>
                     </td>
                 </tr>`).join("") || "<tr><td colspan='6'>Empty</td></tr>";
@@ -245,17 +246,28 @@
             document.getElementById("shopTableBody").innerHTML = (sh.data || []).map(x => `
                 <tr><td><b>${escapeHTML(x.title)}</b></td><td>${parseInt(x.price, 10)} SP</td><td><button class="btn-delete adm-del-btn" data-t="shop_items" data-id="${x.id}">Delete</button></td></tr>`).join("");
 
-            document.getElementById("socialTableBody").innerHTML = (sp.data || []).map(x => `
-                <tr><td><b>${escapeHTML(x.name)}</b></td><td>${escapeHTML(x.action)}</td><td>${escapeHTML(x.time_text)}</td><td><button class="btn-delete adm-del-btn" data-t="social_proof" data-id="${x.id}">Delete</button></td></tr>`).join("");
-
+ document.getElementById("socialTableBody").innerHTML = (sp.data || []).map(x => `
+                <tr><td><b>${escapeHTML(x.name)}</b></td><td>${escapeHTML(x.action)}</td><td>${escapeHTML(x.time_text)}</td><td style="display:flex; gap:6px;">${!x.is_active ? `<button class="btn-approve adm-app-btn" data-t="social_proof" data-id="${x.id}">Approve</button>` : '<span style="color:#10b981;font-weight:700;">Live</span>'}<button class="btn-delete adm-del-btn" data-t="social_proof" data-id="${x.id}">Delete</button></td></tr>`).join("");
             document.getElementById("feedbackTableBody").innerHTML = (fb.data || []).map(x => `
                 <tr><td><b>${escapeHTML(x.username)}</b></td><td>${escapeHTML(x.reason)}</td><td>${new Date(x.created_at).toLocaleDateString()}</td></tr>`).join("") || "<tr><td colspan='3'>No feedback yet.</td></tr>";
         }
 
-        dashboardArea.addEventListener("click", async (e) => {
+dashboardArea.addEventListener("click", async (e) => {
             const appBtn = e.target.closest(".adm-app-btn");
             if (appBtn) {
-                await supabase.from(appBtn.dataset.t).update({ status: 'approved' }).eq('id', parseInt(appBtn.dataset.id, 10));
+                const tbl = appBtn.dataset.t;
+                const rowId = parseInt(appBtn.dataset.id, 10);
+                if (tbl === 'social_proof') {
+                    await supabase.from('social_proof').update({ is_active: true }).eq('id', rowId);
+                } else {
+                    await supabase.from(tbl).update({ status: 'approved' }).eq('id', rowId);
+                    if (tbl === 'tutors') {
+                        const tutorObj = (window._adminTutorsCache || []).find(item => item.id === rowId);
+                        if (tutorObj) {
+                            await supabase.functions.invoke('discord-announce', { body: { tutor: tutorObj } }).catch(() => {});
+                        }
+                    }
+                }
                 loadAllAdminData();
             }
             const delBtn = e.target.closest(".adm-del-btn");
