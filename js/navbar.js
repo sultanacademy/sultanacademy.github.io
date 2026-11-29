@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    // 1. PWA Manifest & Service Worker qoşulması
+    // 1. PWA Manifest & Service Worker
     if (!document.querySelector('link[rel="manifest"]')) {
         const mf = document.createElement("link");
         mf.rel = "manifest";
@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
-    // 2. PWA 1-Klik Quraşdırma Tutucusu
     let deferredInstallPrompt = null;
     window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
@@ -18,10 +17,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("settingsInstallBtn")?.classList.remove("hidden");
     });
 
-    // 3. Config & Supabase
     const { SULTAN_CONFIG, escapeHTML, supabase } = await import("./config.js");
 
-    // 4. Footer və Bütün Support linklərini avtomatik düzəlt
     document.querySelectorAll(".footer p").forEach(p => {
         p.innerHTML = p.innerHTML.replace("Sultan Alizada", "Sultan Academy");
     });
@@ -77,7 +74,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!savedLayout.general || !savedLayout.others) savedLayout = defaultLayout;
         savedLayout.general = savedLayout.general.filter(id => menuItemsDB[id]);
         savedLayout.others = savedLayout.others.filter(id => menuItemsDB[id]);
-
         const existingIds = new Set([...savedLayout.general, ...savedLayout.others]);
         Object.keys(menuItemsDB).forEach(k => {
             if (!existingIds.has(k)) {
@@ -92,7 +88,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     function renderItemHTML(id) {
         const item = menuItemsDB[id];
         if (!item) return "";
-
         if (item.type === "dropdown") {
             const isChildActive = item.children.some(c => c.href === currentPage);
             const subHTML = item.children.map(c =>
@@ -111,10 +106,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <div class="sidebar-submenu ${isChildActive ? '' : 'hidden'}">${subHTML}</div>
                 </li>`;
         }
-
         const isActive = (item.href === currentPage) || (currentPage === "" && item.href === "index.html");
         const badgeSlot = id === "chat" ? `<span id="navUnreadBadge" class="hidden" style="margin-left:auto; background:#ef4444; color:#fff; font-size:10px; font-weight:700; padding:2px 7px; border-radius:12px;">0</span>` : "";
-
         return `
             <li class="sidebar-item" draggable="true" data-id="${id}">
                 <div class="sidebar-row">
@@ -149,19 +142,12 @@ document.addEventListener("DOMContentLoaded", async () => {
                 </a>
                 <button id="closeMobileSidebar" class="mobile-close-sb" type="button">&times;</button>
             </div>
-
             <div class="sidebar-scroll">
                 <div class="sidebar-group-title">GENERAL</div>
-                <ul class="sidebar-list" id="sidebarGeneral" data-group="general">
-                    ${savedLayout.general.map(renderItemHTML).join("")}
-                </ul>
-
+                <ul class="sidebar-list" id="sidebarGeneral" data-group="general">${savedLayout.general.map(renderItemHTML).join("")}</ul>
                 <div class="sidebar-divider"></div>
-
                 <div class="sidebar-group-title">OTHERS</div>
-                <ul class="sidebar-list" id="sidebarOthers" data-group="others">
-                    ${savedLayout.others.map(renderItemHTML).join("")}
-                </ul>
+                <ul class="sidebar-list" id="sidebarOthers" data-group="others">${savedLayout.others.map(renderItemHTML).join("")}</ul>
             </div>
         </aside>
 
@@ -174,8 +160,76 @@ document.addEventListener("DOMContentLoaded", async () => {
         </div>
     `;
 
-    // Unread mesaj badge
+    // Ağıllı Push Abunəlik Funksiyası (həm səssiz sinxronizasiya, həm 1-klik qoşulma)
+    async function subscribeUserToPush(silent = false) {
+        const curUser = localStorage.getItem("sultan_user");
+        const curToken = localStorage.getItem("sultan_token");
+        if (!curUser || !curToken) return false;
+        if (!('Notification' in window) || !('PushManager' in window)) return false;
+        if (!SULTAN_CONFIG.VAPID_PUBLIC_KEY || SULTAN_CONFIG.VAPID_PUBLIC_KEY.includes('BURAYA')) return false;
+
+        if (!silent && Notification.permission === 'default') {
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') return false;
+        }
+        if (Notification.permission !== 'granted') return false;
+
+        try {
+            const reg = await navigator.serviceWorker.ready;
+            const pad = '='.repeat((4 - SULTAN_CONFIG.VAPID_PUBLIC_KEY.length % 4) % 4);
+            const b64 = (SULTAN_CONFIG.VAPID_PUBLIC_KEY + pad).replace(/-/g, '+').replace(/_/g, '/');
+            const raw = atob(b64);
+            const appKey = Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+
+            const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+            const { data } = await supabase.rpc('save_push_subscription', {
+                p_username: curUser, p_token: curToken, p_endpoint: sub.endpoint, p_sub: sub.toJSON()
+            });
+            return Boolean(data);
+        } catch {
+            return false;
+        }
+    }
+
+    // Zərif, UI-ı yormayan Push Təklif Zolağı (yalnız hələ qərar verməyən istifadəçilər üçün)
+    window.maybePromptPush = function() {
+        const curUser = localStorage.getItem("sultan_user");
+        const curToken = localStorage.getItem("sultan_token");
+        if (!curUser || !curToken) return;
+        if (!('Notification' in window) || !('PushManager' in window)) return;
+        if (!SULTAN_CONFIG.VAPID_PUBLIC_KEY || SULTAN_CONFIG.VAPID_PUBLIC_KEY.includes('BURAYA')) return;
+
+        if (Notification.permission === 'granted') {
+            if (!sessionStorage.getItem('sultan_push_synced')) {
+                subscribeUserToPush(true).then(ok => { if (ok) sessionStorage.setItem('sultan_push_synced', '1'); });
+            }
+            return;
+        }
+
+        if (Notification.permission === 'default' && !localStorage.getItem('sultan_push_dismissed') && !document.getElementById('pushSoftPrompt')) {
+            const bar = document.createElement('div');
+            bar.id = 'pushSoftPrompt';
+            bar.style.cssText = 'position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:99992; background:#0f172a; border:1px solid #38bdf8; border-radius:20px; padding:10px 16px; display:flex; align-items:center; gap:12px; box-shadow:0 10px 30px rgba(0,0,0,0.5); max-width:92vw;';
+            bar.innerHTML = `
+                <span style="font-size:12px; color:#e2e8f0;"><i class="fas fa-bell" style="color:#f59e0b;"></i> Get alerts for new messages & lessons?</span>
+                <button type="button" id="pushYesBtn" style="background:#10b981; color:#fff; border:none; padding:5px 12px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">Turn On</button>
+                <button type="button" id="pushNoBtn" style="background:transparent; color:#94a3b8; border:none; font-size:14px; cursor:pointer;">&times;</button>
+            `;
+            document.body.appendChild(bar);
+            document.getElementById('pushYesBtn').addEventListener('click', async () => {
+                const ok = await subscribeUserToPush(false);
+                if (ok) sessionStorage.setItem('sultan_push_synced', '1');
+                bar.remove();
+            });
+            document.getElementById('pushNoBtn').addEventListener('click', () => {
+                localStorage.setItem('sultan_push_dismissed', '1');
+                bar.remove();
+            });
+        }
+    };
+
     if (isLoggedIn) {
+        setTimeout(() => window.maybePromptPush(), 1500);
         const { data: unreadCount } = await supabase.rpc("get_unread_count", { p_username: activeUser });
         if (unreadCount && unreadCount > 0) {
             const badge = document.getElementById("navUnreadBadge");
@@ -252,13 +306,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
-    // Settings Modal (Hər açılanda cari hesab məlumatını yeniləyir + Support + Delete Account)
+    // Settings Modal + Safe Modallar üçün Kənara Klik & ESC ilə Bağlanma
     const settingsModal = document.getElementById("settingsModal");
+
     function renderSettingsBody() {
         const curUser = localStorage.getItem("sultan_user");
         const curToken = localStorage.getItem("sultan_token");
         const logged = Boolean(curUser && curToken);
         const body = document.getElementById("settingsDynamicBody");
+
+        let pushGuideHtml = '';
+        if (logged && 'Notification' in window) {
+            if (Notification.permission === 'granted') {
+                pushGuideHtml = `<div style="font-size:12px; color:#10b981; margin-bottom:12px; padding:8px 12px; background:rgba(16,185,129,0.1); border-radius:10px;"><i class="fas fa-bell"></i> Instant Notifications: Active</div>`;
+            } else if (Notification.permission === 'denied') {
+                pushGuideHtml = `<div style="font-size:11px; color:#fcd34d; margin-bottom:12px; padding:10px 12px; background:rgba(245,158,11,0.12); border-radius:10px; border:1px solid rgba(245,158,11,0.3);"><i class="fas fa-exclamation-triangle"></i> Notifications are blocked in browser. To enable: tap the lock/tune icon next to the URL -> Notifications -> Allow.</div>`;
+            } else {
+                pushGuideHtml = `<button type="button" id="settingsEnableNotifBtn" class="dash-action-btn secondary" style="width:100%; margin-bottom:12px; border-color:#f59e0b; color:#fbbf24;"><i class="fas fa-bell"></i> Enable Message Alerts</button>`;
+            }
+        }
 
         body.innerHTML = `
             <div style="background:#1e293b; padding:14px; border-radius:14px; border:1px solid #334155; margin-bottom:14px;">
@@ -270,14 +336,11 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <i class="fas fa-hand-holding-heart"></i> Support Our Work
             </a>
 
-           <button type="button" id="settingsInstallBtn" class="dash-action-btn secondary ${deferredInstallPrompt ? '' : 'hidden'}" style="width:100%; margin-bottom:12px; border-color:#38bdf8;">
+            ${pushGuideHtml}
+
+            <button type="button" id="settingsInstallBtn" class="dash-action-btn secondary ${deferredInstallPrompt ? '' : 'hidden'}" style="width:100%; margin-bottom:12px; border-color:#38bdf8;">
                 <i class="fas fa-mobile-alt"></i> Install Sultan Academy App
             </button>
-
-            ${logged && 'Notification' in window && 'PushManager' in window ? `
-            <button type="button" id="settingsPushBtn" class="dash-action-btn secondary" style="width:100%; margin-bottom:12px; border-color:#f59e0b; color:#fbbf24;">
-                <i class="fas fa-bell"></i> ${Notification.permission === 'granted' ? 'Notifications Enabled ✓ (Re-sync)' : 'Enable Push Notifications'}
-            </button>` : ''}
 
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
                 <button type="button" id="resetSidebarBtn" class="btn-secondary-sm" style="flex:1;">
@@ -314,46 +377,15 @@ document.addEventListener("DOMContentLoaded", async () => {
             settingsModal.classList.add("hidden");
             window.openQuickStartWizard?.(false);
         });
-document.getElementById("settingsInstallBtn")?.addEventListener("click", async () => {
+        document.getElementById("settingsInstallBtn")?.addEventListener("click", async () => {
             if (!deferredInstallPrompt) return;
             deferredInstallPrompt.prompt();
             await deferredInstallPrompt.userChoice;
             deferredInstallPrompt = null;
         });
-
-        document.getElementById("settingsPushBtn")?.addEventListener("click", async () => {
-            const btn = document.getElementById("settingsPushBtn");
-            if (!SULTAN_CONFIG.VAPID_PUBLIC_KEY || SULTAN_CONFIG.VAPID_PUBLIC_KEY.includes('BURAYA')) {
-                return alert("Push notifications are not configured yet (missing VAPID key).");
-            }
-            const perm = await Notification.requestPermission();
-            if (perm !== 'granted') return alert("Notification permission was denied.");
-
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Activating...';
-            try {
-                const reg = await navigator.serviceWorker.ready;
-                const pad = '='.repeat((4 - SULTAN_CONFIG.VAPID_PUBLIC_KEY.length % 4) % 4);
-                const b64 = (SULTAN_CONFIG.VAPID_PUBLIC_KEY + pad).replace(/-/g, '+').replace(/_/g, '/');
-                const raw = atob(b64);
-                const appKey = Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
-
-                const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
-                const subJson = sub.toJSON();
-                const { data } = await supabase.rpc('save_push_subscription', {
-                    p_username: curUser, p_token: curToken, p_endpoint: sub.endpoint, p_sub: subJson
-                });
-                if (data) {
-                    btn.innerHTML = '<i class="fas fa-bell"></i> Notifications Enabled ✓';
-                    alert("🔔 Push notifications enabled! You will now receive alerts even when the app is closed.");
-                } else {
-                    alert("Could not save notification token.");
-                    btn.disabled = false;
-                }
-            } catch (err) {
-                alert("Push setup error: " + err.message);
-                btn.disabled = false;
-            }
+        document.getElementById("settingsEnableNotifBtn")?.addEventListener("click", async () => {
+            const ok = await subscribeUserToPush(false);
+            if (ok) { sessionStorage.setItem('sultan_push_synced', '1'); renderSettingsBody(); }
         });
 
         const toggleDelBtn = document.getElementById("toggleDeleteBoxBtn");
@@ -385,4 +417,17 @@ document.getElementById("settingsInstallBtn")?.addEventListener("click", async (
         settingsModal.classList.remove("hidden");
     });
     document.getElementById("closeSettingsModal").addEventListener("click", () => settingsModal.classList.add("hidden"));
+
+    // Təhlükəsiz modallar üçün kənara klik + ESC ilə bağlanma (Form modallarına toxunmur ki, yazı itməsin!)
+    const safeClickCloseIds = ["settingsModal", "reviewsModal", "swapReviewsModal", "docsShareModal"];
+    document.addEventListener("click", (e) => {
+        if (e.target?.id && safeClickCloseIds.includes(e.target.id)) {
+            e.target.classList.add("hidden");
+        }
+    });
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            safeClickCloseIds.forEach(id => document.getElementById(id)?.classList.add("hidden"));
+        }
+    });
 });
