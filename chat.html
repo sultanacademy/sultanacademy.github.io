@@ -83,9 +83,12 @@
                         <strong id="activeRoomTitle" style="color: #fff; font-size: 15px;">Inbox & Connection Hub</strong>
                         <span id="onlinePresenceText" style="display: block; font-size: 11px; color: #94a3b8;">Select a conversation on the left or click a card's Message Request button.</span>
                     </div>
-                    <span id="liveTimerBadge" class="hidden" style="background: rgba(245,158,11,0.18); color: #fbbf24; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;">
-                        ⏱️ <span id="timerClock">25:00</span>
-                    </span>
+<div style="display:flex; align-items:center; gap:8px;">
+                        <button type="button" id="toggleSoundBtn" class="btn-secondary-sm" style="font-size:11px; padding:4px 10px;">🔔 Sound: On</button>
+                        <span id="liveTimerBadge" class="hidden" style="background: rgba(245,158,11,0.18); color: #fbbf24; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;">
+                            ⏱️ <span id="timerClock">25:00</span>
+                        </span>
+                    </div>
                 </div>
 
                 <div class="chat-messages" id="chatMessagesBox">
@@ -224,7 +227,58 @@
         let currentRoomId = null;
         let realtimeChannel = null;
         let activeTimerInterval = null;
-        let urlPresetReason = new URLSearchParams(window.location.search).get("ctx") || "Book a Lesson";
+       let urlPresetReason = new URLSearchParams(window.location.search).get("ctx") || "Book a Lesson";
+        let soundEnabled = localStorage.getItem("sultan_chat_sound") !== "off";
+        const unreadSenders = new Set();
+
+        const soundBtn = document.getElementById("toggleSoundBtn");
+        if (soundBtn) {
+            soundBtn.innerText = soundEnabled ? "🔔 Sound: On" : "🔕 Sound: Off";
+            soundBtn.addEventListener("click", () => {
+                soundEnabled = !soundEnabled;
+                localStorage.setItem("sultan_chat_sound", soundEnabled ? "on" : "off");
+                soundBtn.innerText = soundEnabled ? "🔔 Sound: On" : "🔕 Sound: Off";
+            });
+        }
+
+        function playChatChime() {
+            if (!soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(660, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.3);
+            } catch {}
+        }
+
+        if (me) {
+            supabase.channel('global-chat-live')
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, ({ new: msg }) => {
+                    if (!msg || msg.sender_name === me) return;
+                    if (msg.room_id === currentRoomId) {
+                        playChatChime();
+                        renderRoomView();
+                    } else if (msg.room_id.includes(me)) {
+                        unreadSenders.add(cleanHandle(msg.sender_name));
+                        playChatChime();
+                        loadInbox();
+                    }
+                })
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_requests' }, ({ new: req }) => {
+                    if (req && req.receiver_name === me) {
+                        unreadSenders.add(cleanHandle(req.sender_name));
+                        playChatChime();
+                        loadInbox();
+                    }
+                })
+                .subscribe();
+        }
 
         function renderFormattedMsg(rawText) {
             if (rawText.startsWith("[JITSI]:")) {
@@ -269,7 +323,9 @@
             let html = "";
             partnersMap.forEach((info, partner) => {
                 let badge = "";
-                if (info.status === "pending" && info.isReceiver) badge = `<span style="background:#f59e0b; color:#0f172a; font-size:9px; padding:2px 6px; border-radius:8px; font-weight:700;">NEW</span>`;
+                
+                if (unreadSenders.has(cleanHandle(partner))) badge = `<span style="background:#10b981; color:#fff; font-size:9px; padding:2px 7px; border-radius:8px; font-weight:700; animation:quickStartPulse 1.5s infinite;">● NEW</span>`;
+                else if (info.status === "pending" && info.isReceiver)
                 else if (info.status === "pending") badge = `<span style="color:#94a3b8; font-size:10px;">⏳ Pending</span>`;
                 else if (info.status === "accepted") badge = `<span style="color:#10b981; font-size:11px;">💬 Chat</span>`;
 
@@ -284,6 +340,9 @@
                 b.addEventListener("click", () => openRoom(b.dataset.partner));
             });
         }
+
+
+        unreadSenders.delete(cleanHandle(partnerName));
 
         async function openRoom(partnerName) {
             me = cleanHandle(localStorage.getItem("sultan_user"));
