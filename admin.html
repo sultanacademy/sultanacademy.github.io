@@ -59,7 +59,10 @@
                 <button class="tab-btn" data-tab="tabSocial"><i class="fas fa-gift"></i> Feed & +100 SP</button>
             </div>
 
-            <div id="tabTutors" class="tab-panel active" style="overflow-x: auto;">
+<div id="tabTutors" class="tab-panel active" style="overflow-x: auto;">
+                <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                    <button type="button" id="cleanupInactiveBtn" class="btn-delete" style="background:#f59e0b; color:#0f172a;"><i class="fas fa-broom"></i> Clean 30d+ Inactive Educators</button>
+                </div>
                 <table>
                     <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Category / Subject</th><th>Price</th><th>Action</th></tr></thead>
                     <tbody id="tutorsTableBody"></tbody>
@@ -194,6 +197,7 @@ window._adminTutorsCache = t.data || [];
                     </td>
                 </tr>`).join("") || "<tr><td colspan='6'>Empty</td></tr>";
 
+window._adminEventsCache = ev.data || [];
             document.getElementById("eventsTableBody").innerHTML = (ev.data || []).map(x => `
                 <tr>
                     <td><b>${escapeHTML(x.title)}</b><br><small style="color:#94a3b8;">${escapeHTML(x.description)}</small></td>
@@ -263,8 +267,13 @@ dashboardArea.addEventListener("click", async (e) => {
                     await supabase.from(tbl).update({ status: 'approved' }).eq('id', rowId);
                     if (tbl === 'tutors') {
                         const tutorObj = (window._adminTutorsCache || []).find(item => item.id === rowId);
-                        if (tutorObj) {
-                            await supabase.functions.invoke('discord-announce', { body: { tutor: tutorObj } }).catch(() => {});
+if (tutorObj) {
+                            await supabase.functions.invoke('discord-announce', { body: { action: 'announce_tutor', tutor: tutorObj } }).catch(() => {});
+                        }
+                    } else if (tbl === 'events') {
+                        const evObj = (window._adminEventsCache || []).find(item => item.id === rowId);
+                        if (evObj) {
+                            await supabase.functions.invoke('discord-announce', { body: { action: 'announce_club', event: evObj } }).catch(() => {});
                         }
                     }
                 }
@@ -273,9 +282,24 @@ dashboardArea.addEventListener("click", async (e) => {
             const delBtn = e.target.closest(".adm-del-btn");
             if (delBtn) {
                 if (!confirm("Silmək istədiyinə əminsən?")) return;
-                await supabase.from(delBtn.dataset.t).delete().eq('id', parseInt(delBtn.dataset.id, 10));
+                const tbl = delBtn.dataset.t;
+                const rowId = parseInt(delBtn.dataset.id, 10);
+                if (tbl === 'tutors') {
+                    const tutorObj = (window._adminTutorsCache || []).find(item => item.id === rowId);
+                    if (tutorObj) {
+                        await supabase.functions.invoke('discord-announce', { body: { action: 'delete_tutor', tutor: tutorObj } }).catch(() => {});
+                    }
+                }
+                await supabase.from(tbl).delete().eq('id', rowId);
                 loadAllAdminData();
             }
+        });
+
+        document.getElementById("cleanupInactiveBtn")?.addEventListener("click", async () => {
+            if (!confirm("30 gündən çoxdur giriş etməyən bütün qeyri-aktiv müəllimlər və onların Discord kanalları silinəcək. Davam edilsin?")) return;
+            const { data } = await supabase.functions.invoke('discord-announce', { body: { action: 'cleanup_inactive' } });
+            alert(`🧹 Təmizləndi! Silinən qeyri-aktiv müəllim sayı: ${data?.deletedCount || 0}`);
+            loadAllAdminData();
         });
 
         document.getElementById("sendGiftSpBtn").addEventListener("click", async () => {
