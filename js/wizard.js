@@ -117,7 +117,9 @@ function injectWizardModal() {
         wizCookieBox.classList.toggle("hidden", localStorage.getItem("sultan_cookie_consent") !== null);
     }
 
-    function openWizard(forceStep2 = false) {
+function openWizard(forceStep2 = false) {
+        localStorage.setItem("sultan_wizard_seen", "true");
+        document.getElementById("quickStartFinger")?.remove();
         modal.classList.remove("hidden");
         document.body.classList.add("modal-open");
         refreshCookieBox();
@@ -148,9 +150,8 @@ function injectWizardModal() {
     }
 
     window.openQuickStartWizard = openWizard;
-    const isHome = window.location.pathname.endsWith("index.html") || window.location.pathname === "/";
-    if (isHome && !localStorage.getItem("sultan_wizard_seen")) {
-        setTimeout(() => openWizard(false), 600);
+if (localStorage.getItem("sultan_cookie_consent") === null) {
+        setTimeout(() => window.showBottomCookieBanner?.(), 1500);
     }
 
     document.addEventListener("click", (e) => {
