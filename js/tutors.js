@@ -29,7 +29,6 @@ if (tabDirEdu && tabDirPart) {
     if (new URLSearchParams(window.location.search).get("tab") === "partners") switchDirectoryTab("partners");
 }
 
-// Dil & Bacarıq Bayrağı Avto-Detektoru
 function getFlagIcon(lang = "", cat = "") {
     const s = `${lang} ${cat}`.toLowerCase();
     if (s.includes("german") || s.includes("deutsch") || s.includes("telc") || s.includes("goethe")) return "🇩🇪";
@@ -47,6 +46,13 @@ function getFlagIcon(lang = "", cat = "") {
     if (s.includes("tech") || s.includes("cod") || s.includes("python") || s.includes("web")) return "💻";
     if (s.includes("music") || s.includes("guitar") || s.includes("piano") || s.includes("tar") || s.includes("vocal")) return "🎵";
     return "🎓";
+}
+
+function formatPrice(raw) {
+    const val = (raw || "").trim();
+    if (!val) return "Contact";
+    if (/^\d+([.,]\d+)?$/.test(val)) return `$${val} / hr`;
+    return val;
 }
 
 function injectSearchAndQuickFilters() {
@@ -163,16 +169,14 @@ function renderEducators() {
     const filtered = allTutors.filter(t => {
         const mainCat = (t.category || "Languages").toLowerCase();
         const lang = (t.language || "").toLowerCase();
-        const searchable = `${t.name} ${mainCat} ${lang} ${t.subject} ${t.price} ${t.skill_swap_wanted || ""}`.toLowerCase();
+        const searchable = `${t.name} ${mainCat} ${lang} ${t.subject} ${t.bio || ""} ${t.price} ${t.skill_swap_wanted || ""}`.toLowerCase();
 
         if (currentCategoryFilter !== "all" && !mainCat.includes(currentCategoryFilter) && !lang.includes(currentCategoryFilter)) return false;
         if (currentSearchQuery && !searchable.includes(currentSearchQuery)) return false;
-
         if (currentQuickFilter === "trial" && !t.offers_free_trial) return false;
         if (currentQuickFilter === "free" && !(t.price || "").toLowerCase().includes("free") && !(t.price || "").includes("0")) return false;
         if (currentQuickFilter === "live" && !t.offers_live_sessions) return false;
         if (currentQuickFilter === "swap" && !(t.skill_swap_wanted && t.skill_swap_wanted.trim())) return false;
-
         return true;
     });
 
@@ -187,14 +191,29 @@ function renderEducators() {
         const mainCat = (t.category || "Languages").trim();
         const flag = getFlagIcon(t.language, mainCat);
         const tutorRevs = allReviews.filter(r => r.tutor_id === t.id);
+        const revWord = tutorRevs.length === 1 ? "review" : "reviews";
 
         let ratingText = `<strong>New</strong> <span class="rating-count">(No reviews yet)</span>`;
         if (tutorRevs.length > 0) {
             const avg = (tutorRevs.reduce((sum, r) => sum + r.rating, 0) / tutorRevs.length).toFixed(1);
-            ratingText = `<span class="stars">${"⭐".repeat(Math.round(avg))}</span> <strong>${avg}</strong> <span class="rating-count">(${tutorRevs.length} reviews)</span>`;
+            ratingText = `<span class="stars">${"⭐".repeat(Math.round(avg))}</span> <strong>${avg}</strong> <span class="rating-count">(${tutorRevs.length} ${revWord})</span>`;
         }
 
-        // Kənar şəxslərin təxmin edə bilməyəcəyi otaq tokeni
+        // Kartın içində son rəy önizləməsi (11.5px səliqəli şriftdə)
+        let revPreviewHTML = `<div class="tutor-card-rev-box"><span style="color:#64748b;">No reviews yet — share your experience!</span> <button type="button" class="see-more-rev-btn open-reviews-btn" data-id="${t.id}" data-name="${escapeHTML(t.name)}">Write review</button></div>`;
+        if (tutorRevs.length > 0) {
+            const latest = tutorRevs[0];
+            const snippet = latest.comment.length > 85 ? latest.comment.slice(0, 85) + "..." : latest.comment;
+            revPreviewHTML = `
+                <div class="tutor-card-rev-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                        <strong style="color:#f59e0b;">${"⭐".repeat(latest.rating)} ${escapeHTML(latest.student_name)}</strong>
+                        <button type="button" class="see-more-rev-btn open-reviews-btn" data-id="${t.id}" data-name="${escapeHTML(t.name)}">See more reviews (${tutorRevs.length}) →</button>
+                    </div>
+                    <p style="margin:0; color:#cbd5e1; font-style:italic;">"${escapeHTML(snippet)}"</p>
+                </div>`;
+        }
+
         const roomToken = btoa(`${t.id}:${t.name}:SultanAcad`).replace(/[^a-zA-Z0-9]/g, "").slice(0, 10);
         const jitsiUrl = `classroom.html?room=SultanAcad-${t.id}-${roomToken}`;
         const isUnlocked = unlockedList.some(x => x.id === t.id || x.name === t.name);
@@ -204,8 +223,8 @@ function renderEducators() {
         const safeCal = t.cal_link ? safeUrl(t.cal_link, "") : "";
 
         const discordBtnHTML = isUnlocked
-            ? `<a href="${safeDiscord}" target="_blank" rel="noopener" class="unlock-tutor-btn" style="background: #10b981;"><i class="fab fa-discord"></i> Open Discord Room ↗</a>`
-            : `<button class="unlock-tutor-btn ad-gate-btn" data-tutor-id="${t.id}" data-target="${escapeHTML(safeDiscord)}" data-name="${escapeHTML(t.name)}" data-lang="${escapeHTML(t.language)}" data-subj="${escapeHTML(t.subject)}"><i class="fab fa-discord"></i> Unlock Discord (1-Time AD)</button>`;
+            ? `<a href="${safeDiscord}" target="_blank" rel="noopener" class="unlock-tutor-btn compact-btn"><i class="fab fa-discord"></i> Discord ✓</a>`
+            : `<button class="unlock-tutor-btn compact-btn ad-gate-btn" data-tutor-id="${t.id}" data-target="${escapeHTML(safeDiscord)}" data-name="${escapeHTML(t.name)}" data-lang="${escapeHTML(t.language)}" data-subj="${escapeHTML(t.subject)}"><i class="fab fa-discord"></i> Discord Room</button>`;
 
         const card = document.createElement("div");
         card.className = "tutor-card";
@@ -225,24 +244,24 @@ function renderEducators() {
                 <span>${escapeHTML(mainCat)}</span>
                 <span>${flag} ${escapeHTML(t.language)}</span>
                 ${t.offers_free_trial ? '<span style="color:#34d399; border-color:#34d399;">🎁 15m Free Trial</span>' : ''}
-                ${t.offers_live_sessions ? '<span style="color:#10b981; border-color:#10b981;">🔴 Live Sessions</span>' : ''}
+                ${t.offers_live_sessions ? '<span style="color:#10b981; border-color:#10b981;">🔴 Live</span>' : ''}
                 ${t.skill_swap_wanted ? `<span style="color:#f59e0b; border-color:#f59e0b;">🔄 Swap: ${escapeHTML(t.skill_swap_wanted)}</span>` : ''}
             </div>
+            ${revPreviewHTML}
             <div class="tutor-footer">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <div class="tutor-price"><span style="font-size:11px; color:#94a3b8; font-weight:500;">Rate:</span> ${escapeHTML(/^\d+([.,]\d+)?$/.test((t.price || "").trim()) ? `$${t.price.trim()} / hr` : t.price)}</div>
-                    <div style="display:flex; gap:6px;">
-                        <button class="btn-reviews open-reviews-btn" data-id="${t.id}" data-name="${escapeHTML(t.name)}" type="button"><i class="fas fa-star"></i> Reviews (${tutorRevs.length})</button>
-                        <button class="btn-secondary-sm share-tutor-btn" data-id="${t.id}" type="button" title="Copy Share Link"><i class="fas fa-share-alt"></i></button>
-                    </div>
+                    <div class="tutor-price"><span style="font-size:11px; color:#94a3b8; font-weight:500;">Rate:</span> ${escapeHTML(formatPrice(t.price))}</div>
+                    <button class="btn-secondary-sm share-tutor-btn" data-id="${t.id}" type="button" title="Copy Share Link"><i class="fas fa-share-alt"></i> Share</button>
                 </div>
                 <div class="tutor-action-group">
-                    <a href="chat.html?to=${encodeURIComponent(targetChatHandle)}&ctx=${encodeURIComponent('Book a Lesson')}" class="cal-booking-btn" style="background: #10b981; color: #fff !important;">
-                        <i class="fas fa-comment-dots"></i> Send Message Request
+                    <a href="chat.html?to=${encodeURIComponent(targetChatHandle)}&ctx=${encodeURIComponent('Book a Lesson')}" class="cal-booking-btn compact-btn" style="background: linear-gradient(135deg, #10b981, #059669); border:none; color: #fff !important;">
+                        <i class="fas fa-paper-plane"></i> Send Message Request
                     </a>
-                    ${discordBtnHTML}
-                    <a href="${jitsiUrl}" target="_blank" rel="noopener" class="video-room-btn"><i class="fas fa-video"></i> Video Classroom ↗</a>
-                    ${safeCal ? `<a href="${safeCal}" target="_blank" rel="noopener" class="cal-booking-btn"><i class="fas fa-calendar-alt"></i> Book on Cal.com ↗</a>` : ''}
+                    <div class="tutor-action-row-2">
+                        ${discordBtnHTML}
+                        <a href="${jitsiUrl}" target="_blank" rel="noopener" class="video-room-btn compact-btn"><i class="fas fa-video"></i> Video Class ↗</a>
+                    </div>
+                    ${safeCal ? `<a href="${safeCal}" target="_blank" rel="noopener" class="cal-booking-btn compact-btn"><i class="fas fa-calendar-check"></i> Book on Cal.com ↗</a>` : ''}
                 </div>
             </div>`;
         tutorsGrid.appendChild(card);
@@ -251,13 +270,13 @@ function renderEducators() {
     tutorsGrid.querySelectorAll(".share-tutor-btn").forEach(btn => {
         btn.addEventListener("click", () => {
             navigator.clipboard.writeText(`${window.location.origin}/tutors.html?educator=${btn.dataset.id}`);
-            btn.innerHTML = '<i class="fas fa-check"></i>';
-            setTimeout(() => btn.innerHTML = '<i class="fas fa-share-alt"></i>', 2000);
+            btn.innerHTML = '<i class="fas fa-check"></i> Copied';
+            setTimeout(() => btn.innerHTML = '<i class="fas fa-share-alt"></i> Share', 2000);
         });
     });
 
     tutorsGrid.querySelectorAll(".open-reviews-btn").forEach(btn => {
-        btn.addEventListener("click", () => openReviewsModal(parseInt(btn.getAttribute("data-id")), btn.getAttribute("data-name")));
+        btn.addEventListener("click", () => openReviewsModal(parseInt(btn.getAttribute("data-id"), 10), btn.getAttribute("data-name")));
     });
 
     attachOneTimeDiscordUnlocker();
@@ -283,8 +302,8 @@ async function loadPartners() {
             <p class="tutor-bio">${escapeHTML(p.description)}</p>
             <div class="tutor-footer">
                 <div class="tutor-action-group">
-                    <a href="chat.html?to=${encodeURIComponent(targetHandle)}&ctx=${encodeURIComponent('Project / Study Partner')}" class="cal-booking-btn" style="background: #10b981; color: #fff !important;"><i class="fas fa-comment-dots"></i> Send Message Request</a>
-                    <a href="${safeUrl(p.discord_link, SULTAN_CONFIG.DISCORD_INVITE)}" target="_blank" rel="noopener" class="unlock-tutor-btn"><i class="fab fa-discord"></i> Open Discord Link ↗</a>
+                    <a href="chat.html?to=${encodeURIComponent(targetHandle)}&ctx=${encodeURIComponent('Project / Study Partner')}" class="cal-booking-btn compact-btn" style="background: #10b981; border:none; color: #fff !important;"><i class="fas fa-paper-plane"></i> Send Message Request</a>
+                    <a href="${safeUrl(p.discord_link, SULTAN_CONFIG.DISCORD_INVITE)}" target="_blank" rel="noopener" class="unlock-tutor-btn compact-btn"><i class="fab fa-discord"></i> Open Discord Link ↗</a>
                 </div>
             </div>
         </div>`;
@@ -299,7 +318,7 @@ function attachOneTimeDiscordUnlocker() {
         btn.addEventListener("click", function(e) {
             e.preventDefault();
             const targetUrl = this.getAttribute("data-target");
-            const tutorId = parseInt(this.getAttribute("data-tutor-id"));
+            const tutorId = parseInt(this.getAttribute("data-tutor-id"), 10);
 
             if (this.dataset.unlocked === "true") { window.open(targetUrl, "_blank"); return; }
 
@@ -308,7 +327,7 @@ function attachOneTimeDiscordUnlocker() {
                 return alert("⚠️ Pop-up Blocked! Please allow pop-ups to unlock this Discord classroom once.");
             }
 
-            const parentBox = this.parentElement;
+            const parentBox = this.closest(".tutor-action-group");
             const oldProg = parentBox.querySelector(".ad-progress-wrap");
             if (oldProg) oldProg.remove();
 
@@ -323,7 +342,7 @@ function attachOneTimeDiscordUnlocker() {
                 <div style="width:100%; height:7px; background:#0f172a; border-radius:10px; overflow:hidden;">
                     <div class="ad-bar-fill" style="width:0%; height:100%; background:linear-gradient(90deg, #5865F2, #10b981); transition:width 0.1s linear;"></div>
                 </div>`;
-            parentBox.insertBefore(progWrap, this.nextSibling);
+            parentBox.appendChild(progWrap);
 
             const barFill = progWrap.querySelector(".ad-bar-fill");
             const pctText = progWrap.querySelector(".ad-pct");
@@ -331,7 +350,7 @@ function attachOneTimeDiscordUnlocker() {
             const originalHTML = this.innerHTML;
 
             this.style.pointerEvents = "none";
-            this.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Loading Sponsor...`;
+            this.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Loading...`;
 
             const DURATION = 4000;
             const startTime = Date.now();
@@ -354,8 +373,7 @@ function attachOneTimeDiscordUnlocker() {
                 if (elapsed >= DURATION) {
                     clearInterval(timer);
                     this.dataset.unlocked = "true";
-                    this.innerHTML = `<i class="fas fa-check-circle"></i> Unlocked! Tap to Open ↗`;
-                    this.style.background = "#10b981";
+                    this.innerHTML = `<i class="fab fa-discord"></i> Discord ✓`;
                     this.style.pointerEvents = "auto";
                     labelText.style.color = "#10b981";
                     labelText.innerHTML = `<i class="fas fa-check-circle"></i> Classroom ready!`;
@@ -430,23 +448,19 @@ if (reviewForm) {
         const me = localStorage.getItem("sultan_user");
         const token = localStorage.getItem("sultan_token");
         if (!me || !token) {
-            alert("Please sign in first (open menu -> Sign In / Quick Start) to leave a verified review!");
-            const startBtn = document.getElementById("navStartBtn");
-            if (startBtn) startBtn.click();
+            alert("Please sign in first (Quick Start at top-right) to leave a verified review!");
+            window.openQuickStartWizard?.(false);
             return;
         }
         const { data, error } = await supabase.rpc("submit_tutor_review", {
-            p_username: me,
-            p_token: token,
-            p_tutor_id: parseInt(document.getElementById("revTutorId").value),
-            p_rating: parseInt(document.getElementById("revRating").value),
+            p_username: me, p_token: token,
+            p_tutor_id: parseInt(document.getElementById("revTutorId").value, 10),
+            p_rating: parseInt(document.getElementById("revRating").value, 10),
             p_comment: document.getElementById("revComment").value.trim()
         });
         if (!error && data?.ok) {
             alert("⭐ Thank you! Your verified review has been saved.");
-            reviewForm.reset();
-            reviewsModal.classList.add("hidden");
-            loadEducators();
+            reviewForm.reset(); reviewsModal.classList.add("hidden"); loadEducators();
         } else {
             alert(data?.error || "Could not post review.");
         }
