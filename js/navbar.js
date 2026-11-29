@@ -11,10 +11,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     let deferredInstallPrompt = null;
-    window.addEventListener("beforeinstallprompt", (e) => {
+window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
         document.getElementById("settingsInstallBtn")?.classList.remove("hidden");
+        const topBtn = document.getElementById("topInstallAppBtn");
+        if (topBtn) {
+            topBtn.classList.remove("hidden");
+            topBtn.onclick = async () => {
+                if (!deferredInstallPrompt) return;
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                topBtn.classList.add("hidden");
+            };
+        }
     });
 
     const { SULTAN_CONFIG, escapeHTML, supabase } = await import("./config.js");
@@ -132,6 +143,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <button id="navStartBtn" class="top-start-btn pulse-quick-start" type="button"><i class="fas fa-bolt"></i> Quick Start</button>
                     ${!localStorage.getItem("sultan_wizard_seen") ? `<span id="quickStartFinger" class="qs-finger-hint">👆</span>` : ''}
                 </div>` : ''}
+<button id="topInstallAppBtn" class="top-install-pill hidden" type="button">
+                <i class="fas fa-bolt"></i> Instant App
+            </button>
             <button id="openSettingsBtn" class="settings-gear-btn" type="button" title="Settings & Account">
                 <i class="fas fa-cog"></i>
             </button>
