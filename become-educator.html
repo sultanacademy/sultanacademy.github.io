@@ -15,7 +15,7 @@
     <main class="section" style="padding-top: 90px; max-width: 820px; text-align: left;">
         <div class="section-header">
             <h2 style="color: #ffffff;">Become an Independent Educator</h2>
-            <p style="color: #94a3b8;">Keep 100% of your tuition fees. Teach Languages, Tech, Music, or Coaching on Sultan Academy.</p>
+            <p style="color: #94a3b8;">Keep 100% of your tuition fees. One verified card per account — you can edit it anytime in Dashboard.</p>
         </div>
 
         <div class="discord-advantage-banner" style="margin-bottom: 24px;">
@@ -33,10 +33,6 @@
                     <div class="form-group"><label>Private Email (Admin Only) *</label><input type="email" id="tutorEmail" maxlength="50" required></div>
                 </div>
                 <div class="form-row">
-                    <div class="form-group"><label>Secret Edit PIN (4-6 digits) *</label><input type="text" id="tutorPin" maxlength="6" required placeholder="e.g. 4829"></div>
-                    <div class="form-group"><label>Hourly Price (max 15) *</label><input type="text" id="tutorPrice" maxlength="15" required placeholder="e.g. $15/hr"></div>
-                </div>
-                <div class="form-row">
                     <div class="form-group">
                         <label>Category *</label>
                         <select id="tutorCategory" style="background:#0f172a; border:1px solid #334155; padding:10px; border-radius:10px; color:white; font-size:13px;">
@@ -46,18 +42,21 @@
                             <option value="Coaching & Skills">Coaching & Exam Prep</option>
                         </select>
                     </div>
-                    <div class="form-group"><label>Language / Skill (max 25) *</label><input type="text" id="tutorLanguage" maxlength="25" required placeholder="e.g. German / Guitar"></div>
+                    <div class="form-group"><label>Hourly Rate (e.g. $15/hr or Free) *</label><input type="text" id="tutorPrice" maxlength="15" required placeholder="e.g. $15/hr"></div>
                 </div>
-                <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>           
+                <div class="form-row">
+                    <div class="form-group"><label>Language / Skill (max 25) *</label><input type="text" id="tutorLanguage" maxlength="25" required placeholder="e.g. German / Guitar"></div>
+                    <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>
+                </div>
                 <div class="form-group"><label>Short Bio & Experience (max 160)</label><textarea id="tutorBio" rows="2" maxlength="160" placeholder="Briefly describe your teaching style or experience..."></textarea></div>
                 <div class="form-group">
                     <label>Profile Photo (Direct URL) *</label>
                     <div style="display: flex; gap: 8px;">
-                        <input type="url" id="tutorAvatar" required placeholder="https://i.postimg.cc/.../photo.png" style="flex: 1;">
+                        <input type="url" id="tutorAvatar" maxlength="300" required placeholder="https://i.postimg.cc/.../photo.png" style="flex: 1;">
                         <a href="https://postimages.org/" target="_blank" rel="noopener" style="background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap;">Upload Photo</a>
                     </div>
                 </div>
-                <div class="form-group"><label>Sultan Academy Discord Room Link *</label><input type="url" id="tutorDiscordChannel" required placeholder="https://discord.com/channels/1506203530023931977/..."></div>
+                <div class="form-group"><label>Sultan Academy Discord Room Link (Optional)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="https://discord.com/channels/1506203530023931977/..."></div>
                 <div class="form-group checkbox-group">
                     <input type="checkbox" id="tutorOffersLive"><label for="tutorOffersLive">I offer live sessions on Sultan Academy Discord.</label>
                 </div>
@@ -70,7 +69,7 @@
                 </div>
                 <div class="form-group">
                     <label>Cal.com Link (Optional)</label>
-                    <input type="url" id="tutorCalLink" placeholder="https://cal.com/your-name/session">
+                    <input type="url" id="tutorCalLink" maxlength="300" placeholder="https://cal.com/your-name/session">
                     <a href="https://youtu.be/80enIW1-26w?si=gdKzJYIsT5YGtfOl" target="_blank" class="cal-video-link" rel="noopener"><i class="fab fa-youtube"></i> Cal.com Setup Video</a>
                 </div>
                 <button type="submit" class="submit-profile-btn" id="eduSubmitBtn">Submit Educator Card</button>
@@ -79,7 +78,7 @@
     </main>
 
     <footer class="footer">
-        <p>© 2026 Sultan Alizada • <a href="privacy.html" style="color: #38bdf8;">Privacy & Legal Notice</a></p>
+        <p>© 2026 Sultan Academy • <a href="privacy.html" style="color: #38bdf8;">Privacy & Legal Notice</a></p>
     </footer>
 
     <a href="YOUR_WISE_LINK_HERE" class="metallic-support-btn" target="_blank" rel="noopener"><i class="fas fa-hand-holding-heart"></i> Support Our Work</a>
@@ -92,40 +91,43 @@
 
         document.getElementById("tutorApplicationForm").addEventListener("submit", async (e) => {
             e.preventDefault();
+            const me = cleanHandle(localStorage.getItem("sultan_user"));
+            const token = localStorage.getItem("sultan_token");
+
+            if (!me || !token) {
+                alert("Please sign in via Quick Start first (takes 5 seconds) so your card stays linked to your account for future edits!");
+                window.openQuickStartWizard?.(false);
+                return;
+            }
+
             const btn = document.getElementById("eduSubmitBtn");
             btn.disabled = true;
-            const myHandle = cleanHandle(localStorage.getItem("sultan_user") || document.getElementById("tutorName").value);
 
-            const payload = {
-                name: document.getElementById("tutorName").value.trim(),
-                owner_username: myHandle,
-                email: document.getElementById("tutorEmail").value.trim(),
-                edit_pin: document.getElementById("tutorPin").value.trim(),
-                price: document.getElementById("tutorPrice").value.trim(),
-                category: document.getElementById("tutorCategory").value,
-                avatar_url: document.getElementById("tutorAvatar").value.trim(),
-                language: document.getElementById("tutorLanguage").value.trim(),
-               subject: document.getElementById("tutorSubject").value.trim(),
-                bio: document.getElementById("tutorBio").value.trim(),
-                discord_channel: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
-                offers_live_sessions: document.getElementById("tutorOffersLive").checked,
-                offers_free_trial: document.getElementById("tutorOffersTrial").checked,
-                skill_swap_wanted: document.getElementById("tutorSwapWanted").value.trim(),
-                cal_link: document.getElementById("tutorCalLink").value.trim(),
-                status: "pending"
-            };
-            const { error } = await supabase.from("tutors").insert([payload]);
-            if (!error) {
-                if (SULTAN_CONFIG.ADMIN_DISCORD_WEBHOOK) {
-                    fetch(SULTAN_CONFIG.ADMIN_DISCORD_WEBHOOK, {
-                        method: "POST", headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ username: "Sultan Academy Bot", embeds: [{ title: "🎓 New Educator Application", color: 3711992, fields: [{ name: "Name", value: payload.name, inline: true }, { name: "Category", value: payload.category, inline: true }, { name: "Subject", value: payload.subject, inline: true }] }] })
-                    }).catch(() => {});
-                }
-                alert("🎉 Application submitted! Admin will review your Educator card shortly.");
+            const { data, error } = await supabase.rpc("save_my_tutor_card", {
+                p_username: me,
+                p_token: token,
+                p_name: document.getElementById("tutorName").value.trim(),
+                p_email: document.getElementById("tutorEmail").value.trim(),
+                p_price: document.getElementById("tutorPrice").value.trim(),
+                p_category: document.getElementById("tutorCategory").value,
+                p_language: document.getElementById("tutorLanguage").value.trim(),
+                p_subject: document.getElementById("tutorSubject").value.trim(),
+                p_bio: document.getElementById("tutorBio").value.trim(),
+                p_avatar: document.getElementById("tutorAvatar").value.trim(),
+                p_discord: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
+                p_live: document.getElementById("tutorOffersLive").checked,
+                p_trial: document.getElementById("tutorOffersTrial").checked,
+                p_swap: document.getElementById("tutorSwapWanted").value.trim(),
+                p_cal: document.getElementById("tutorCalLink").value.trim()
+            });
+
+            if (!error && data && data.ok) {
+                alert(data.mode === "updated"
+                    ? "✅ Your existing Educator Card was updated and sent for review!"
+                    : "🎉 Application submitted! You can edit your card anytime from Dashboard -> Educator Studio.");
                 e.target.reset();
             } else {
-                alert("Error submitting application.");
+                alert(data?.error || "Error submitting application.");
             }
             btn.disabled = false;
         });
