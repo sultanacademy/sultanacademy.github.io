@@ -8,7 +8,8 @@ export const SULTAN_CONFIG = {
     PATREON_URL: 'https://www.patreon.com/SultanAlizada',
     ADMIN_DISCORD_WEBHOOK: '', // İstəsən öz Discord Webhook linkini bura qoy
     ADSTERRA_BOOK_URL: 'https://arwf.org/4/3946e81041ccc9d120f1b729feb68fae',
-    ADSTERRA_TUTOR_URL: 'https://araplhn.org/4/88e5821febc3aed060a93ce3587926fc'
+    ADSTERRA_TUTOR_URL: 'https://araplhn.org/4/88e5821febc3aed060a93ce3587926fc',
+    VAPID_PUBLIC_KEY: 'BAvdntlT64lHMRVm11__I0tX4R2s5EFpwjx5o7uT4GBwMfaQHG_w_wrlC3ImrZoUetWhvjyaWVsey9O9Z9xibfY'
 };
 
 export const supabase = createClient(SULTAN_CONFIG.SUPABASE_URL, SULTAN_CONFIG.SUPABASE_KEY);
