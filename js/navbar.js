@@ -270,9 +270,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <i class="fas fa-hand-holding-heart"></i> Support Our Work
             </a>
 
-            <button type="button" id="settingsInstallBtn" class="dash-action-btn secondary ${deferredInstallPrompt ? '' : 'hidden'}" style="width:100%; margin-bottom:12px; border-color:#38bdf8;">
+           <button type="button" id="settingsInstallBtn" class="dash-action-btn secondary ${deferredInstallPrompt ? '' : 'hidden'}" style="width:100%; margin-bottom:12px; border-color:#38bdf8;">
                 <i class="fas fa-mobile-alt"></i> Install Sultan Academy App
             </button>
+
+            ${logged && 'Notification' in window && 'PushManager' in window ? `
+            <button type="button" id="settingsPushBtn" class="dash-action-btn secondary" style="width:100%; margin-bottom:12px; border-color:#f59e0b; color:#fbbf24;">
+                <i class="fas fa-bell"></i> ${Notification.permission === 'granted' ? 'Notifications Enabled ✓ (Re-sync)' : 'Enable Push Notifications'}
+            </button>` : ''}
 
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
                 <button type="button" id="resetSidebarBtn" class="btn-secondary-sm" style="flex:1;">
@@ -309,11 +314,46 @@ document.addEventListener("DOMContentLoaded", async () => {
             settingsModal.classList.add("hidden");
             window.openQuickStartWizard?.(false);
         });
-        document.getElementById("settingsInstallBtn")?.addEventListener("click", async () => {
+document.getElementById("settingsInstallBtn")?.addEventListener("click", async () => {
             if (!deferredInstallPrompt) return;
             deferredInstallPrompt.prompt();
             await deferredInstallPrompt.userChoice;
             deferredInstallPrompt = null;
+        });
+
+        document.getElementById("settingsPushBtn")?.addEventListener("click", async () => {
+            const btn = document.getElementById("settingsPushBtn");
+            if (!SULTAN_CONFIG.VAPID_PUBLIC_KEY || SULTAN_CONFIG.VAPID_PUBLIC_KEY.includes('BURAYA')) {
+                return alert("Push notifications are not configured yet (missing VAPID key).");
+            }
+            const perm = await Notification.requestPermission();
+            if (perm !== 'granted') return alert("Notification permission was denied.");
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Activating...';
+            try {
+                const reg = await navigator.serviceWorker.ready;
+                const pad = '='.repeat((4 - SULTAN_CONFIG.VAPID_PUBLIC_KEY.length % 4) % 4);
+                const b64 = (SULTAN_CONFIG.VAPID_PUBLIC_KEY + pad).replace(/-/g, '+').replace(/_/g, '/');
+                const raw = atob(b64);
+                const appKey = Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+
+                const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+                const subJson = sub.toJSON();
+                const { data } = await supabase.rpc('save_push_subscription', {
+                    p_username: curUser, p_token: curToken, p_endpoint: sub.endpoint, p_sub: subJson
+                });
+                if (data) {
+                    btn.innerHTML = '<i class="fas fa-bell"></i> Notifications Enabled ✓';
+                    alert("🔔 Push notifications enabled! You will now receive alerts even when the app is closed.");
+                } else {
+                    alert("Could not save notification token.");
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                alert("Push setup error: " + err.message);
+                btn.disabled = false;
+            }
         });
 
         const toggleDelBtn = document.getElementById("toggleDeleteBoxBtn");
