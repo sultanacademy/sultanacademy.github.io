@@ -32,7 +32,7 @@
         <div id="identitySetupBox" class="dash-card hidden" style="margin-top: 18px; text-align: center;">
             <h4 style="color: #38bdf8; margin-bottom: 8px;">Sign In or Create Account to Sync Workspace & SP</h4>
             <form id="dashAuthForm" autocomplete="on" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-                <input type="text" id="dashHandleInput" name="username" autocomplete="username" maxlength="20" required placeholder="Username..." style="padding: 10px 15px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; min-width: 190px;">
+                <input type="text" id="dashHandleInput" name="username" autocomplete="username" maxlength="20" required placeholder="Username" style="padding: 10px 15px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; min-width: 190px;">
                 <input type="password" id="dashPassInput" name="password" autocomplete="current-password" minlength="4" maxlength="32" required placeholder="Password / PIN (min 4)" style="padding: 10px 15px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; min-width: 180px;">
                 <button type="submit" id="saveDashHandleBtn" class="submit-profile-btn" style="margin: 0; padding: 10px 20px;">Sign In / Save</button>
             </form>
@@ -80,9 +80,8 @@
 
         <div id="educatorSection" class="role-area hidden" style="margin-top: 20px;">
             <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px;">
-                <button type="button" class="sub-tab-btn active" id="subTabCard"><i class="fas fa-id-card"></i> Educator Card</button>
+                <button type="button" class="sub-tab-btn active" id="subTabCard"><i class="fas fa-id-card"></i> My Educator Card</button>
                 <button type="button" class="sub-tab-btn" id="subTabClub"><i class="fas fa-broadcast-tower"></i> Host Live Club</button>
-                <button type="button" class="sub-tab-btn" id="subTabManage"><i class="fas fa-edit"></i> Edit Existing Card</button>
             </div>
 
             <div id="panelCard" class="dash-card">
@@ -94,15 +93,18 @@
                     </div>
                 </div>
 
-                <h4 id="eduFormTitle" style="margin-bottom: 14px;">Create Your Educator Card</h4>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+                    <h4 id="eduFormTitle" style="margin:0;">Create Your Educator Card</h4>
+                    <div id="eduCardStatusWrap" style="display:flex; align-items:center; gap:8px;">
+                        <span id="eduStatusBadge" class="status-pill">Not Submitted</span>
+                        <a id="eduLiveCardLink" href="#" target="_blank" class="hidden" style="font-size:12px; color:#38bdf8; font-weight:600;">View Live Card ↗</a>
+                    </div>
+                </div>
+
                 <form id="tutorApplicationForm" class="educator-form">
                     <div class="form-row">
                         <div class="form-group"><label>Full Name (max 20) *</label><input type="text" id="tutorName" maxlength="20" required></div>
                         <div class="form-group"><label>Private Email (Admin Only) *</label><input type="email" id="tutorEmail" maxlength="50" required></div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group"><label>Secret Edit PIN (4-6 digits) *</label><input type="text" id="tutorPin" maxlength="6" required placeholder="e.g. 4829"></div>
-                        <div class="form-group"><label>Hourly Price (max 15) *</label><input type="text" id="tutorPrice" maxlength="15" required placeholder="e.g. $15/hr"></div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
@@ -114,18 +116,21 @@
                                 <option value="Coaching & Skills">Coaching & Exam Prep</option>
                             </select>
                         </div>
-                        <div class="form-group"><label>Language / Skill (max 25) *</label><input type="text" id="tutorLanguage" maxlength="25" required placeholder="e.g. German / Guitar"></div>
+                        <div class="form-group"><label>Hourly Rate (e.g. $15/hr or Free) *</label><input type="text" id="tutorPrice" maxlength="15" required placeholder="e.g. $15/hr"></div>
                     </div>
-                    <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>
-                <div class="form-group"><label>Short Bio & Experience (max 160)</label><textarea id="tutorBio" rows="2" maxlength="160" placeholder="Briefly describe your teaching style or experience..."></textarea></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Language / Skill (max 25) *</label><input type="text" id="tutorLanguage" maxlength="25" required placeholder="e.g. German / Guitar"></div>
+                        <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>
+                    </div>
+                    <div class="form-group"><label>Short Bio & Experience (max 160)</label><textarea id="tutorBio" rows="2" maxlength="160" placeholder="Briefly describe your teaching style or experience..."></textarea></div>
                     <div class="form-group">
                         <label>Profile Photo (Direct URL) *</label>
                         <div style="display: flex; gap: 8px;">
-                            <input type="url" id="tutorAvatar" required placeholder="https://i.postimg.cc/.../photo.png" style="flex: 1;">
+                            <input type="url" id="tutorAvatar" maxlength="300" required placeholder="https://i.postimg.cc/.../photo.png" style="flex: 1;">
                             <a href="https://postimages.org/" target="_blank" rel="noopener" style="background: rgba(56,189,248,0.15); color: #38bdf8; border: 1px solid #38bdf8; padding: 10px 14px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap;">Upload Photo</a>
                         </div>
                     </div>
-                    <div class="form-group"><label>Sultan Academy Discord Room Link (Optional — leave empty if no room yet)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="https://discord.com/channels/1506203530023931977/..."></div>
+                    <div class="form-group"><label>Sultan Academy Discord Room Link (Optional)</label><input type="url" id="tutorDiscordChannel" maxlength="300" placeholder="https://discord.com/channels/1506203530023931977/..."></div>
                     <div class="form-group checkbox-group">
                         <input type="checkbox" id="tutorOffersLive"><label for="tutorOffersLive">I offer live sessions on Sultan Academy Discord.</label>
                     </div>
@@ -138,7 +143,7 @@
                     </div>
                     <div class="form-group">
                         <label>Cal.com Link (Optional)</label>
-                        <input type="url" id="tutorCalLink" placeholder="https://cal.com/your-name/session">
+                        <input type="url" id="tutorCalLink" maxlength="300" placeholder="https://cal.com/your-name/session">
                         <a href="https://youtu.be/80enIW1-26w?si=gdKzJYIsT5YGtfOl" target="_blank" class="cal-video-link" rel="noopener"><i class="fab fa-youtube"></i> Cal.com Setup Video</a>
                     </div>
                     <button type="submit" class="submit-profile-btn" id="eduSubmitBtn">Submit Educator Card</button>
@@ -166,22 +171,9 @@
                     </div>
                     <div class="form-group"><label>Club Title (max 45) *</label><input type="text" id="evTitle" maxlength="45" required></div>
                     <div class="form-group"><label>Description (max 160) *</label><input type="text" id="evDesc" maxlength="160" required></div>
-                    <div class="form-group"><label>Sultan Academy Discord Link *</label><input type="url" id="evDiscord" required></div>
+                    <div class="form-group"><label>Sultan Academy Discord Link *</label><input type="url" id="evDiscord" maxlength="300" required></div>
                     <button type="submit" id="evSubmitBtn" class="submit-profile-btn" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">Submit Club</button>
                 </form>
-            </div>
-
-            <div id="panelManage" class="dash-card hidden">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h4>Load Your Existing Card</h4>
-                    <span id="eduStatusBadge" class="status-pill">Not Loaded</span>
-                </div>
-                <p style="font-size: 12px; color: #94a3b8; margin-bottom: 15px;">Enter your private Email and 4-digit PIN to check status and edit your card.</p>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <input type="email" id="checkEduEmail" maxlength="50" placeholder="Private email..." style="flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white;">
-                    <input type="password" id="checkEduPin" maxlength="6" placeholder="PIN" style="width: 110px; padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white;">
-                    <button type="button" id="loadMyCardBtn" class="btn-secondary-sm" style="background: #38bdf8; color: #0f172a; border: none;">Load & Edit</button>
-                </div>
             </div>
         </div>
     </main>
@@ -219,59 +211,86 @@
             educatorSec.classList.toggle("hidden", mode !== "educator");
             studentSec.classList.toggle("hidden", mode === "educator");
             roleSub.innerText = mode === "educator" ? "Educator Studio Active" : "Student Learning Space";
+            if (mode === "educator") loadMyOwnCard();
         }
 
         document.getElementById("unlockEducatorBtn").addEventListener("click", () => setMode("educator"));
         tabStudent.addEventListener("click", () => setMode("student"));
         tabEducator.addEventListener("click", () => setMode("educator"));
 
-        const urlMode = new URLSearchParams(window.location.search).get("mode");
-        setMode(urlMode || localStorage.getItem("sultan_role") || "student");
-
         const subCard = document.getElementById("subTabCard");
         const subClub = document.getElementById("subTabClub");
-        const subManage = document.getElementById("subTabManage");
         const pCard = document.getElementById("panelCard");
         const pClub = document.getElementById("panelClub");
-        const pManage = document.getElementById("panelManage");
 
-        function openSubTab(which) {
-            [subCard, subClub, subManage].forEach(b => b.classList.remove("active"));
-            [pCard, pClub, pManage].forEach(p => p.classList.add("hidden"));
-            if (which === "card") { subCard.classList.add("active"); pCard.classList.remove("hidden"); }
-            if (which === "club") { subClub.classList.add("active"); pClub.classList.remove("hidden"); }
-            if (which === "manage") { subManage.classList.add("active"); pManage.classList.remove("hidden"); }
-        }
-        subCard.addEventListener("click", () => openSubTab("card"));
-        subClub.addEventListener("click", () => openSubTab("club"));
-        subManage.addEventListener("click", () => openSubTab("manage"));
+        subCard.addEventListener("click", () => {
+            subCard.classList.add("active"); subClub.classList.remove("active");
+            pCard.classList.remove("hidden"); pClub.classList.add("hidden");
+        });
+        subClub.addEventListener("click", () => {
+            subClub.classList.add("active"); subCard.classList.remove("active");
+            pClub.classList.remove("hidden"); pCard.classList.add("hidden");
+        });
 
         let activeUser = cleanHandle(localStorage.getItem("sultan_user"));
         let activeToken = localStorage.getItem("sultan_token");
         const switchBtn = document.getElementById("switchUserBtn");
 
+        async function loadMyOwnCard() {
+            if (!activeUser || !activeToken) return;
+            const { data } = await supabase.rpc("get_my_own_tutor_card", { p_username: activeUser, p_token: activeToken });
+            if (data && data.length > 0) {
+                const t = data[0];
+                document.getElementById("eduFormTitle").innerText = "✏️ Edit Your Educator Card";
+                document.getElementById("eduSubmitBtn").innerText = "Save Card Changes (Re-submits for Review)";
+                const badge = document.getElementById("eduStatusBadge");
+                badge.innerText = t.status.toUpperCase();
+                badge.style.color = t.status === "approved" ? "#10b981" : "#f59e0b";
+                const liveLink = document.getElementById("eduLiveCardLink");
+                if (t.status === "approved") {
+                    liveLink.href = `tutors.html?educator=${t.id}`;
+                    liveLink.classList.remove("hidden");
+                } else {
+                    liveLink.classList.add("hidden");
+                }
+                document.getElementById("tutorName").value = t.name || "";
+                document.getElementById("tutorEmail").value = t.email || "";
+                document.getElementById("tutorPrice").value = t.price || "";
+                document.getElementById("tutorCategory").value = t.category || "Languages";
+                document.getElementById("tutorAvatar").value = t.avatar_url || "";
+                document.getElementById("tutorLanguage").value = t.language || "";
+                document.getElementById("tutorSubject").value = t.subject || "";
+                document.getElementById("tutorBio").value = t.bio || "";
+                document.getElementById("tutorDiscordChannel").value = t.discord_channel || "";
+                document.getElementById("tutorOffersLive").checked = !!t.offers_live_sessions;
+                document.getElementById("tutorOffersTrial").checked = !!t.offers_free_trial;
+                document.getElementById("tutorSwapWanted").value = t.skill_swap_wanted || "";
+                document.getElementById("tutorCalLink").value = t.cal_link || "";
+            }
+        }
+
         async function loadUserState() {
             const box = document.getElementById("identitySetupBox");
-            const navTxt = document.getElementById("navStartText");
-
             if (!activeUser || !activeToken) {
                 document.getElementById("dashUserGreeting").innerText = "Guest Workspace";
                 if (activeUser) document.getElementById("dashHandleInput").value = activeUser;
                 box.classList.remove("hidden");
                 switchBtn?.classList.add("hidden");
-                if (navTxt) navTxt.innerText = "Sign In / Quick Start";
                 document.getElementById("dashUserSP").innerText = "0";
                 return;
             }
             box.classList.add("hidden");
             switchBtn?.classList.remove("hidden");
-            if (navTxt) navTxt.innerText = `Account • ${activeUser}`;
             document.getElementById("dashUserGreeting").innerText = `Welcome, ${activeUser}!`;
 
             const { data } = await supabase.from("users").select("sp").eq("username", activeUser).single();
             if (data) document.getElementById("dashUserSP").innerText = data.sp;
+            if (localStorage.getItem("sultan_role") === "educator") loadMyOwnCard();
         }
         loadUserState();
+
+        const urlMode = new URLSearchParams(window.location.search).get("mode");
+        setMode(urlMode || localStorage.getItem("sultan_role") || "student");
 
         switchBtn?.addEventListener("click", () => {
             if (confirm("Are you sure you want to log out?")) {
@@ -293,6 +312,7 @@
             activeToken = data.token;
             localStorage.setItem("sultan_user", activeUser);
             localStorage.setItem("sultan_token", activeToken);
+            document.getElementById("navStartBtn")?.classList.add("hidden");
             loadUserState();
         });
 
@@ -305,84 +325,38 @@
                 </div>`).join("");
         }
 
-        let isEditingMode = false;
-        document.getElementById("loadMyCardBtn").addEventListener("click", async () => {
-            const email = document.getElementById("checkEduEmail").value.trim();
-            const pin = document.getElementById("checkEduPin").value.trim();
-            if (!email || !pin) return alert("Enter email and PIN.");
-            const { data, error } = await supabase.rpc("get_my_tutor_profile", { p_email: email, p_pin: pin });
-            if (error || !data || data.length === 0) return alert("No matching card found.");
-            const t = data[0];
-            isEditingMode = true;
-            document.getElementById("eduFormTitle").innerText = `Editing Card (Current Status: ${t.status.toUpperCase()})`;
-            document.getElementById("eduSubmitBtn").innerText = "Save Changes (Submit as Pending)";
-            document.getElementById("tutorName").value = t.name;
-            document.getElementById("tutorEmail").value = email;
-            document.getElementById("tutorPin").value = pin;
-            document.getElementById("tutorPrice").value = t.price;
-            document.getElementById("tutorCategory").value = t.category || "Languages";
-            document.getElementById("tutorAvatar").value = t.avatar_url;
-            document.getElementById("tutorLanguage").value = t.language;
-            document.getElementById("tutorSubject").value = t.subject;
-            document.getElementById("tutorDiscordChannel").value = t.discord_channel;
-            document.getElementById("tutorOffersLive").checked = t.offers_live_sessions;
-            document.getElementById("tutorOffersTrial").checked = !!t.offers_free_trial;
-            document.getElementById("tutorSwapWanted").value = t.skill_swap_wanted || "";
-            document.getElementById("tutorCalLink").value = t.cal_link || "";
-            openSubTab("card");
-        });
-
         document.getElementById("tutorApplicationForm").addEventListener("submit", async (e) => {
             e.preventDefault();
+            if (!activeUser || !activeToken) {
+                alert("Please sign in above first to save your Educator Card!");
+                return;
+            }
             const btn = document.getElementById("eduSubmitBtn");
             btn.disabled = true;
-            const myHandle = cleanHandle(localStorage.getItem("sultan_user") || document.getElementById("tutorName").value);
 
-            const payload = {
-                name: document.getElementById("tutorName").value.trim(),
-                owner_username: myHandle,
-                email: document.getElementById("tutorEmail").value.trim(),
-                edit_pin: document.getElementById("tutorPin").value.trim(),
-                price: document.getElementById("tutorPrice").value.trim(),
-                category: document.getElementById("tutorCategory").value,
-                avatar_url: document.getElementById("tutorAvatar").value.trim(),
-                language: document.getElementById("tutorLanguage").value.trim(),
-                subject: document.getElementById("tutorSubject").value.trim(),
-                bio: document.getElementById("tutorBio").value.trim(),
-                discord_channel: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
-                offers_live_sessions: document.getElementById("tutorOffersLive").checked,
-                offers_free_trial: document.getElementById("tutorOffersTrial").checked,
-                cal_link: document.getElementById("tutorCalLink").value.trim(),
-                skill_swap_wanted: document.getElementById("tutorSwapWanted").value.trim(),
-                status: "pending"
-            };
+            const { data, error } = await supabase.rpc("save_my_tutor_card", {
+                p_username: activeUser,
+                p_token: activeToken,
+                p_name: document.getElementById("tutorName").value.trim(),
+                p_email: document.getElementById("tutorEmail").value.trim(),
+                p_price: document.getElementById("tutorPrice").value.trim(),
+                p_category: document.getElementById("tutorCategory").value,
+                p_language: document.getElementById("tutorLanguage").value.trim(),
+                p_subject: document.getElementById("tutorSubject").value.trim(),
+                p_bio: document.getElementById("tutorBio").value.trim(),
+                p_avatar: document.getElementById("tutorAvatar").value.trim(),
+                p_discord: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
+                p_live: document.getElementById("tutorOffersLive").checked,
+                p_trial: document.getElementById("tutorOffersTrial").checked,
+                p_swap: document.getElementById("tutorSwapWanted").value.trim(),
+                p_cal: document.getElementById("tutorCalLink").value.trim()
+            });
 
-            let ok = false;
-            if (isEditingMode) {
-                const { data, error } = await supabase.rpc("update_my_tutor_profile", {
-                    p_email: payload.email, p_pin: payload.edit_pin, p_name: payload.name, p_avatar: payload.avatar_url,
-                    p_category: payload.category, p_language: payload.language, p_subject: payload.subject,
-                    p_price: payload.price, p_discord: payload.discord_channel, p_live: payload.offers_live_sessions,
-                    p_cal: payload.cal_link, p_swap: payload.skill_swap_wanted, p_trial: payload.offers_free_trial
-                });
-                ok = !error && data === true;
+            if (!error && data && data.ok) {
+                alert(data.mode === "updated" ? "✅ Card changes saved and submitted for review!" : "🎉 Educator Card submitted!");
+                loadMyOwnCard();
             } else {
-                const { error } = await supabase.from("tutors").insert([payload]);
-                ok = !error;
-            }
-
-            if (ok) {
-                if (SULTAN_CONFIG.ADMIN_DISCORD_WEBHOOK) {
-                    fetch(SULTAN_CONFIG.ADMIN_DISCORD_WEBHOOK, {
-                        method: "POST", headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ username: "Sultan Academy Bot", embeds: [{ title: "🎓 Educator Application", color: 3711992, fields: [{ name: "Name", value: payload.name, inline: true }, { name: "Category", value: payload.category, inline: true }, { name: "Subject", value: payload.subject, inline: true }] }] })
-                    }).catch(() => {});
-                }
-                alert("🎉 Submitted! Your card is pending Admin approval.");
-                e.target.reset();
-                isEditingMode = false;
-            } else {
-                alert("Error saving card.");
+                alert(data?.error || "Error saving card.");
             }
             btn.disabled = false;
         });
