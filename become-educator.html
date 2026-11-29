@@ -48,7 +48,8 @@
                     </div>
                     <div class="form-group"><label>Language / Skill (max 25) *</label><input type="text" id="tutorLanguage" maxlength="25" required placeholder="e.g. German / Guitar"></div>
                 </div>
-                <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>
+                <div class="form-group"><label>Headline / Subject (max 35) *</label><input type="text" id="tutorSubject" maxlength="35" required placeholder="e.g. C1 TELC & Speaking"></div>           
+                <div class="form-group"><label>Short Bio & Experience (max 160)</label><textarea id="tutorBio" rows="2" maxlength="160" placeholder="Briefly describe your teaching style or experience..."></textarea></div>
                 <div class="form-group">
                     <label>Profile Photo (Direct URL) *</label>
                     <div style="display: flex; gap: 8px;">
@@ -104,8 +105,9 @@
                 category: document.getElementById("tutorCategory").value,
                 avatar_url: document.getElementById("tutorAvatar").value.trim(),
                 language: document.getElementById("tutorLanguage").value.trim(),
-                subject: document.getElementById("tutorSubject").value.trim(),
-                discord_channel: document.getElementById("tutorDiscordChannel").value.trim(),
+               subject: document.getElementById("tutorSubject").value.trim(),
+                bio: document.getElementById("tutorBio").value.trim(),
+                discord_channel: document.getElementById("tutorDiscordChannel").value.trim() || SULTAN_CONFIG.DISCORD_INVITE,
                 offers_live_sessions: document.getElementById("tutorOffersLive").checked,
                 offers_free_trial: document.getElementById("tutorOffersTrial").checked,
                 skill_swap_wanted: document.getElementById("tutorSwapWanted").value.trim(),
