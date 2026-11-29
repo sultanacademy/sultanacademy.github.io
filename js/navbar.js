@@ -10,10 +10,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         navigator.serviceWorker.register("sw.js").catch(() => {});
     }
 
-    // 2. Config & Supabase yükləmə
+    // 2. PWA 1-Klik Quraşdırma Tutucusu
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById("settingsInstallBtn")?.classList.remove("hidden");
+    });
+
+    // 3. Config & Supabase
     const { SULTAN_CONFIG, escapeHTML, supabase } = await import("./config.js");
 
-    // 3. Footer və Bütün "YOUR_WISE_LINK_HERE" linklərini avtomatik düzəlt!
+    // 4. Footer və Bütün Support linklərini avtomatik düzəlt
     document.querySelectorAll(".footer p").forEach(p => {
         p.innerHTML = p.innerHTML.replace("Sultan Alizada", "Sultan Academy");
     });
@@ -27,10 +35,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const currentPage = window.location.pathname.split("/").pop() || "index.html";
     const activeUser = localStorage.getItem("sultan_user");
     const activeToken = localStorage.getItem("sultan_token");
+    const isLoggedIn = Boolean(activeUser && activeToken);
 
     const menuItemsDB = {
         home: { label: "Home", href: "index.html", icon: "fas fa-home" },
-        quick_start: { label: activeUser ? `Account • ${escapeHTML(activeUser)}` : "Sign In / Quick Start", type: "action", id: "navStartBtn", icon: "fas fa-bolt" },
         dashboard: { label: "Dashboard", href: "dashboard.html", icon: "fas fa-th-large" },
         chat: { label: "Messages & Tools", href: "chat.html", icon: "fas fa-comments" },
         library: { label: "Library & Shop", href: "shop.html", icon: "fas fa-book" },
@@ -58,11 +66,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     const defaultLayout = {
-        general: ["home", "quick_start", "dashboard", "chat", "library", "become_educator", "find_educators", "skill_swap", "lang_exchange", "live_clubs"],
+        general: ["home", "dashboard", "chat", "library", "become_educator", "find_educators", "skill_swap", "lang_exchange", "live_clubs"],
         others: ["leaderboard", "projects", "testimonials", "contact"]
     };
 
-    const STORAGE_KEY = "sultan_sidebar_layout_v5";
+    const STORAGE_KEY = "sultan_sidebar_layout_v6";
     let savedLayout;
     try {
         savedLayout = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultLayout;
@@ -84,19 +92,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     function renderItemHTML(id) {
         const item = menuItemsDB[id];
         if (!item) return "";
-
-        if (item.type === "action") {
-            return `
-                <li class="sidebar-item" draggable="true" data-id="${id}">
-                    <div class="sidebar-row">
-                        <button type="button" id="${item.id}" title="${item.label}" class="sidebar-link" style="color:#38bdf8;">
-                            <i class="${item.icon}" style="color:#38bdf8;"></i>
-                            <span class="nav-label-txt" id="navStartText">${item.label}</span>
-                        </button>
-                        <span class="drag-handle" title="Hold & drag to reorder"><i class="fas fa-grip-vertical"></i></span>
-                    </div>
-                </li>`;
-        }
 
         if (item.type === "dropdown") {
             const isChildActive = item.children.some(c => c.href === currentPage);
@@ -133,13 +128,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             </li>`;
     }
 
-    // Yuxarı sağda YALNIZ Settings çarxı saxlayırıq (heç vaxt mobil menyu ilə toqquşmur!)
     headerContainer.innerHTML = `
         <button id="mobileSidebarToggle" class="mobile-sidebar-btn" type="button" aria-label="Open Menu">
             <i class="fas fa-bars"></i>
         </button>
 
         <div class="top-utility-bar">
+            ${!isLoggedIn ? `<button id="navStartBtn" class="top-start-btn pulse-quick-start" type="button"><i class="fas fa-bolt"></i> Quick Start</button>` : ''}
             <button id="openSettingsBtn" class="settings-gear-btn" type="button" title="Settings & Account">
                 <i class="fas fa-cog"></i>
             </button>
@@ -174,45 +169,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             <div class="wizard-card" style="max-width:460px;">
                 <button class="auth-close-btn" id="closeSettingsModal" type="button">&times;</button>
                 <h3 style="margin-bottom:14px;"><i class="fas fa-cog" style="color:#38bdf8;"></i> Account & Settings</h3>
-                
-                <div style="background:#1e293b; padding:14px; border-radius:14px; border:1px solid #334155; margin-bottom:16px;">
-                    <span style="font-size:11px; color:#94a3b8; display:block;">Current Identity</span>
-                    <strong style="font-size:16px; color:#ffffff;">${activeUser ? escapeHTML(activeUser) : 'Guest (Not signed in)'}</strong>
-                </div>
-
-                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
-                    <button type="button" id="resetSidebarBtn" class="btn-secondary-sm" style="flex:1;">
-                        <i class="fas fa-undo"></i> Reset Menu Order
-                    </button>
-                    ${activeUser ? `<button type="button" id="settingsLogoutBtn" class="btn-secondary-sm" style="flex:1; color:#f59e0b; border-color:#f59e0b;"><i class="fas fa-sign-out-alt"></i> Log Out</button>` : ''}
-                </div>
-
-                ${activeUser ? `
-                <div style="border-top:1px solid #334155; padding-top:16px;">
-                    <button type="button" id="toggleDeleteBoxBtn" style="background:transparent; border:1px solid #ef4444; color:#ef4444; width:100%; padding:9px; border-radius:10px; font-weight:600; font-size:12px; cursor:pointer;">
-                        <i class="fas fa-trash-alt"></i> Delete My Account
-                    </button>
-                    <form id="deleteAccountForm" class="hidden" style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
-                        <label style="font-size:12px; color:#fca5a5;">Required Feedback: Why are you leaving? *</label>
-                        <textarea id="deleteFeedbackInput" rows="2" maxlength="180" required placeholder="Your honest feedback is required..." style="background:#1e293b; border:1px solid #ef4444; color:white; padding:10px; border-radius:10px; font-size:12px;"></textarea>
-                        <button type="submit" id="confirmDeleteBtn" style="background:#ef4444; color:white; border:none; padding:10px; border-radius:10px; font-weight:700; font-size:12px; cursor:pointer;">
-                            Permanently Delete Account
-                        </button>
-                    </form>
-                </div>` : ''}
+                <div id="settingsDynamicBody"></div>
             </div>
         </div>
     `;
 
-    // Real-Time Unread Mesaj Badge yoxlaması
-    if (activeUser) {
+    // Unread mesaj badge
+    if (isLoggedIn) {
         const { data: unreadCount } = await supabase.rpc("get_unread_count", { p_username: activeUser });
         if (unreadCount && unreadCount > 0) {
             const badge = document.getElementById("navUnreadBadge");
-            if (badge) {
-                badge.innerText = unreadCount;
-                badge.classList.remove("hidden");
-            }
+            if (badge) { badge.innerText = unreadCount; badge.classList.remove("hidden"); }
             const mobBtn = document.getElementById("mobileSidebarToggle");
             if (mobBtn) {
                 mobBtn.innerHTML = `<i class="fas fa-bars"></i><span style="position:absolute; top:-4px; right:-4px; background:#ef4444; color:#fff; font-size:9px; font-weight:700; width:16px; height:16px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${unreadCount}</span>`;
@@ -285,47 +252,97 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     });
 
+    // Settings Modal (Hər açılanda cari hesab məlumatını yeniləyir + Support + Delete Account)
     const settingsModal = document.getElementById("settingsModal");
-    document.getElementById("openSettingsBtn").addEventListener("click", () => settingsModal.classList.remove("hidden"));
-    document.getElementById("closeSettingsModal").addEventListener("click", () => settingsModal.classList.add("hidden"));
-    document.getElementById("resetSidebarBtn").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); window.location.reload(); });
+    function renderSettingsBody() {
+        const curUser = localStorage.getItem("sultan_user");
+        const curToken = localStorage.getItem("sultan_token");
+        const logged = Boolean(curUser && curToken);
+        const body = document.getElementById("settingsDynamicBody");
 
-    const logoutBtn = document.getElementById("settingsLogoutBtn");
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", () => {
+        body.innerHTML = `
+            <div style="background:#1e293b; padding:14px; border-radius:14px; border:1px solid #334155; margin-bottom:14px;">
+                <span style="font-size:11px; color:#94a3b8; display:block;">Current Identity</span>
+                <strong style="font-size:16px; color:#ffffff;">${logged ? escapeHTML(curUser) : 'Guest (Not signed in)'}</strong>
+            </div>
+
+            <a href="${SULTAN_CONFIG.WISE_LINK}" target="_blank" rel="noopener" class="dash-action-btn" style="margin-bottom:12px;">
+                <i class="fas fa-hand-holding-heart"></i> Support Our Work
+            </a>
+
+            <button type="button" id="settingsInstallBtn" class="dash-action-btn secondary ${deferredInstallPrompt ? '' : 'hidden'}" style="width:100%; margin-bottom:12px; border-color:#38bdf8;">
+                <i class="fas fa-mobile-alt"></i> Install Sultan Academy App
+            </button>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+                <button type="button" id="resetSidebarBtn" class="btn-secondary-sm" style="flex:1;">
+                    <i class="fas fa-undo"></i> Reset Menu Order
+                </button>
+                ${logged
+                    ? `<button type="button" id="settingsLogoutBtn" class="btn-secondary-sm" style="flex:1; color:#f59e0b; border-color:#f59e0b;"><i class="fas fa-sign-out-alt"></i> Log Out</button>`
+                    : `<button type="button" id="settingsQuickStartBtn" class="btn-secondary-sm" style="flex:1; color:#38bdf8; border-color:#38bdf8;"><i class="fas fa-bolt"></i> Quick Start</button>`
+                }
+            </div>
+
+            ${logged ? `
+            <div style="border-top:1px solid #334155; padding-top:16px;">
+                <button type="button" id="toggleDeleteBoxBtn" style="background:transparent; border:1px solid #ef4444; color:#ef4444; width:100%; padding:9px; border-radius:10px; font-weight:600; font-size:12px; cursor:pointer;">
+                    <i class="fas fa-trash-alt"></i> Delete My Account
+                </button>
+                <form id="deleteAccountForm" class="hidden" style="margin-top:12px; display:flex; flex-direction:column; gap:10px;">
+                    <label style="font-size:12px; color:#fca5a5;">Required Feedback: Why are you leaving? *</label>
+                    <textarea id="deleteFeedbackInput" rows="2" maxlength="180" required placeholder="Your honest feedback is required..." style="background:#1e293b; border:1px solid #ef4444; color:white; padding:10px; border-radius:10px; font-size:12px;"></textarea>
+                    <button type="submit" id="confirmDeleteBtn" style="background:#ef4444; color:white; border:none; padding:10px; border-radius:10px; font-weight:700; font-size:12px; cursor:pointer;">
+                        Permanently Delete Account
+                    </button>
+                </form>
+            </div>` : ''}
+        `;
+
+        document.getElementById("resetSidebarBtn")?.addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); window.location.reload(); });
+        document.getElementById("settingsLogoutBtn")?.addEventListener("click", () => {
             localStorage.removeItem("sultan_user");
             localStorage.removeItem("sultan_token");
             window.location.reload();
         });
-    }
-
-    const toggleDelBtn = document.getElementById("toggleDeleteBoxBtn");
-    const delForm = document.getElementById("deleteAccountForm");
-    if (toggleDelBtn && delForm) {
-        toggleDelBtn.addEventListener("click", () => delForm.classList.toggle("hidden"));
-        delForm.addEventListener("submit", async (e) => {
-            e.preventDefault();
-            const feedback = document.getElementById("deleteFeedbackInput").value.trim();
-            if (feedback.length < 3) return alert("Please write brief feedback before deleting.");
-            if (!activeToken) return alert("Please sign in with your password again to delete your account.");
-
-            const btn = document.getElementById("confirmDeleteBtn");
-            btn.disabled = true;
-            btn.innerText = "Deleting...";
-
-            const { data, error } = await supabase.rpc("delete_my_account", { p_username: activeUser, p_token: activeToken, p_feedback: feedback });
-            if (!error && data === true) {
-                localStorage.removeItem("sultan_user");
-                localStorage.removeItem("sultan_token");
-                localStorage.removeItem("sultan_role");
-                localStorage.removeItem("sultan_dual_unlocked");
-                alert("Your account has been deleted. Thank you for your feedback!");
-                window.location.href = "index.html";
-            } else {
-                alert("Session invalid. Please log out and sign in with your password first.");
-                btn.disabled = false;
-                btn.innerText = "Permanently Delete Account";
-            }
+        document.getElementById("settingsQuickStartBtn")?.addEventListener("click", () => {
+            settingsModal.classList.add("hidden");
+            window.openQuickStartWizard?.(false);
         });
+        document.getElementById("settingsInstallBtn")?.addEventListener("click", async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+        });
+
+        const toggleDelBtn = document.getElementById("toggleDeleteBoxBtn");
+        const delForm = document.getElementById("deleteAccountForm");
+        if (toggleDelBtn && delForm) {
+            toggleDelBtn.addEventListener("click", () => delForm.classList.toggle("hidden"));
+            delForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const feedback = document.getElementById("deleteFeedbackInput").value.trim();
+                if (feedback.length < 3) return alert("Please write brief feedback before deleting.");
+                const btn = document.getElementById("confirmDeleteBtn");
+                btn.disabled = true; btn.innerText = "Deleting...";
+                const { data, error } = await supabase.rpc("delete_my_account", { p_username: curUser, p_token: curToken, p_feedback: feedback });
+                if (!error && data === true) {
+                    localStorage.removeItem("sultan_user"); localStorage.removeItem("sultan_token");
+                    localStorage.removeItem("sultan_role"); localStorage.removeItem("sultan_dual_unlocked");
+                    alert("Your account has been deleted. Thank you for your feedback!");
+                    window.location.href = "index.html";
+                } else {
+                    alert("Session invalid. Please log out and sign in with your password first.");
+                    btn.disabled = false; btn.innerText = "Permanently Delete Account";
+                }
+            });
+        }
     }
+
+    document.getElementById("openSettingsBtn").addEventListener("click", () => {
+        renderSettingsBody();
+        settingsModal.classList.remove("hidden");
+    });
+    document.getElementById("closeSettingsModal").addEventListener("click", () => settingsModal.classList.add("hidden"));
 });
