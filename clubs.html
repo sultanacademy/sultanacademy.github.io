@@ -58,52 +58,57 @@
     <script src="js/navbar.js"></script>
     <script src="js/cookie-consent.js"></script>
     <script type="module" src="js/wizard.js"></script>
-    <script type="module">
-        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-        const supabase = createClient('https://ezccynahgubalainoqkf.supabase.co', 'sb_publishable_ipRtiX4xI1SYlMxU8YAWQw_D8txWLKX');
+<script type="module">
+        import { SULTAN_CONFIG, supabase, escapeHTML, safeUrl } from './js/config.js';
 
         async function loadEvents() {
             const grid = document.getElementById('clubsGrid');
             const { data: events } = await supabase
                 .from('events')
-                .select('id, educator_name, category, title, description, schedule_text, discord_link')
+                .select('id, educator_name, category, title, description, schedule_text, discord_link, attendees_count')
                 .eq('status', 'approved')
                 .order('id', { ascending: false });
 
             if (!events || events.length === 0) {
-                grid.innerHTML = `
-                    <div class="club-card">
-                        <div class="club-badge live-lang"><i class="fas fa-comments"></i> Languages</div>
-                        <h4>Polyglot Speaking Lounge</h4>
-                        <p>Practice German, English, Turkish & Azerbaijani in friendly moderated voice rooms.</p>
-                        <div class="club-meta"><span><i class="far fa-clock"></i> Weekly Rooms</span><span><i class="fab fa-discord"></i> Free Access</span></div>
-                        <a href="https://discord.gg/rPbq3sWNCQ" target="_blank" rel="noopener" class="club-join-btn"><i class="fab fa-discord"></i> Join Discord Lounge</a>
-                    </div>
-                    <div class="club-card">
-                        <div class="club-badge live-tech"><i class="fas fa-laptop-code"></i> Tech & Study</div>
-                        <h4>Coding & Productivity Lab</h4>
-                        <p>Co-working Pomodoro sessions, beginner web dev help, and study-planning workshops.</p>
-                        <div class="club-meta"><span><i class="far fa-clock"></i> Weekend Focus</span><span><i class="fab fa-discord"></i> Open Stage</span></div>
-                        <a href="https://discord.gg/rPbq3sWNCQ" target="_blank" rel="noopener" class="club-join-btn"><i class="fab fa-discord"></i> Join Discord Lounge</a>
-                    </div>
-                    <div class="club-card">
-                        <div class="club-badge live-music"><i class="fas fa-guitar"></i> Music & Arts</div>
-                        <h4>Creative & Music Hangout</h4>
-                        <p>Acoustic jams, music theory discussions, and hobby sharing with academy members.</p>
-                        <div class="club-meta"><span><i class="far fa-clock"></i> Community Jam</span><span><i class="fab fa-discord"></i> All Welcome</span></div>
-                        <a href="https://discord.gg/rPbq3sWNCQ" target="_blank" rel="noopener" class="club-join-btn"><i class="fab fa-discord"></i> Join Discord Lounge</a>
-                    </div>`;
+                grid.innerHTML = `<p style="grid-column:1/-1; color:#94a3b8;">No live clubs scheduled yet. Educators can host one from Dashboard!</p>`;
                 return;
             }
 
- grid.innerHTML = events.map(ev => `
+            grid.innerHTML = events.map(ev => `
                 <div class="club-card">
                     <div class="club-badge live-lang">${escapeHTML(ev.category)}</div>
                     <h4>${escapeHTML(ev.title)}</h4>
                     <p>${escapeHTML(ev.description)}</p>
-                    <div class="club-meta"><span><i class="far fa-clock"></i> ${escapeHTML(ev.schedule_text)}</span><span><i class="fas fa-user"></i> ${escapeHTML(ev.educator_name)}</span></div>
+                    <div class="club-meta">
+                        <span><i class="far fa-clock"></i> ${escapeHTML(ev.schedule_text)}</span>
+                        <span><i class="fas fa-user"></i> ${escapeHTML(ev.educator_name)}</span>
+                    </div>
                     <a href="${safeUrl(ev.discord_link, SULTAN_CONFIG.DISCORD_INVITE)}" target="_blank" rel="noopener" class="club-join-btn"><i class="fab fa-discord"></i> Join Live Room</a>
+                    <button type="button" class="btn-secondary-sm attend-club-btn" data-id="${ev.id}" style="width:100%; margin-top:8px; border-color:#10b981; color:#10b981;">
+                        🙋 I Attended Today (${ev.attendees_count || 0})
+                    </button>
                 </div>`).join('');
+
+            grid.querySelectorAll('.attend-club-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const me = localStorage.getItem('sultan_user');
+                    const token = localStorage.getItem('sultan_token');
+                    if (!me || !token) {
+                        alert("Please sign in via Quick Start first to check in!");
+                        window.openQuickStartWizard?.(false);
+                        return;
+                    }
+                    const { data } = await supabase.rpc('attend_live_club', {
+                        p_username: me, p_token: token, p_event_id: parseInt(btn.dataset.id, 10)
+                    });
+                    if (data?.ok) {
+                        alert(data.counted ? "🎉 Attendance confirmed! Educator earned Live Club credit." : (data.message || "Checked in!"));
+                        loadEvents();
+                    } else {
+                        alert(data?.error || "Could not check in.");
+                    }
+                });
+            });
         }
         loadEvents();
     </script>
