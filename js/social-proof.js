@@ -23,7 +23,9 @@ async function initSocialProof() {
 
     if (!data || data.length === 0) return;
 
-    feedItems = data;
+feedItems = data;
+    const savedIdx = parseInt(sessionStorage.getItem("sultan_sp_idx") || "0", 10);
+    currentIndex = isNaN(savedIdx) ? 0 : (savedIdx % feedItems.length);
     setTimeout(showNextNotification, 4000);
 }
 
@@ -54,7 +56,8 @@ function showNextNotification() {
         setTimeout(() => card.remove(), 600);
     }, 4500);
 
-    currentIndex = (currentIndex + 1) % feedItems.length;
+currentIndex = (currentIndex + 1) % feedItems.length;
+    sessionStorage.setItem("sultan_sp_idx", String(currentIndex));
     setTimeout(showNextNotification, Math.floor(Math.random() * 4000) + 8000);
 }
 
