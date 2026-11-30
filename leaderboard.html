@@ -73,9 +73,10 @@
         </div>
 
         <!-- TABLAR -->
-        <div class="mode-tabs-bar">
+<div class="mode-tabs-bar">
             <button type="button" class="mode-tab-big active" id="tabTopEducators"><i class="fas fa-chalkboard-teacher"></i> Top Educators</button>
             <button type="button" class="mode-tab-big" id="tabTopStudents"><i class="fas fa-graduation-cap"></i> Top Learners</button>
+            <button type="button" class="mode-tab-big" id="tabTopSupporters"><i class="fas fa-heart"></i> Top Supporters</button>
         </div>
 
         <!-- 1. TOP EDUCATORS PANELİ -->
@@ -117,10 +118,24 @@
         </div>
 
         <!-- ŞƏFFAF XAL HESABLAMA QAYDASI -->
+<div id="panelTopSupporters" class="hidden">
+            <div class="leader-spotlight" style="border-color: #ec4899; background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), rgba(15, 23, 42, 0.95));">
+                <div>
+                    <span class="crown-badge" style="background: #ec4899; color: #fff;"><i class="fas fa-heart"></i> COMMUNITY SUPPORTERS</span>
+                    <h3 style="color: #ffffff; font-size: 22px;">Thank You for Keeping Education Free!</h3>
+                    <p style="color: #cbd5e1; font-size: 13px; margin-top: 4px;">Real Wise & Patreon supporters who keep Sultan Academy 100% commission-free.</p>
+                </div>
+                <a href="YOUR_WISE_LINK_HERE" target="_blank" rel="noopener" class="metallic-support-btn" style="position:static;">
+                    <i class="fas fa-hand-holding-heart"></i> Become a Supporter
+                </a>
+            </div>
+            <div class="rank-list" id="supportersRankList"></div>
+        </div>
+
         <div class="formula-box">
-            <h4 style="color: #38bdf8; margin-bottom: 10px;"><i class="fas fa-calculator"></i> How Ranking Points Work (Quality + Real Activity)</h4>
-            <p style="margin-bottom: 6px;"><b>Educators:</b> 5★ Review (+50 pts) • 4★ Review (+30 pts) • Hosting Live Club (+40 pts) • Student Room Unlock (+5 pts) • Skill Swap Enabled (+15 pts)</p>
-            <p><b>Learners:</b> Shop SP Balance (1 SP = 1 pt) • Leaving Honest Reviews (+15 pts each) • Skill Swap 5★/4★ Ratings (+30 / +20 pts)</p>
+            <h4 style="color: #38bdf8; margin-bottom: 10px;"><i class="fas fa-calculator"></i> How Ranking Points Work (Fair & Verified Activity)</h4>
+            <p style="margin-bottom: 6px;"><b>Educators:</b> 5★/4★ Reviews (+50/+30 pts) • Completed Lesson (+25 pts) • Verified Live Club w/ ≥1 Attendee (+40 pts) • Active Today (+20 pts) • Skill Swap Enabled (+5 pts)</p>
+            <p><b>Learners:</b> Completed Lesson (+25 pts) • Verified Reviews Given (+15 pts) • Skill Swap 5★/4★ (+30/+20 pts) • Active Study Time on Site (+2 pts/5 min, max +20/day)</p>
         </div>
 
 
@@ -152,42 +167,44 @@
     <script src="js/navbar.js"></script>
     <script src="js/cookie-consent.js"></script>
     <script type="module" src="js/wizard.js"></script>
-    <script type="module">
-        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-        const supabase = createClient('https://ezccynahgubalainoqkf.supabase.co', 'sb_publishable_ipRtiX4xI1SYlMxU8YAWQw_D8txWLKX');
+<script type="module">
+        import { supabase, escapeHTML, cleanHandle } from './js/config.js';
 
         const tabEdu = document.getElementById("tabTopEducators");
         const tabStu = document.getElementById("tabTopStudents");
+        const tabSup = document.getElementById("tabTopSupporters");
         const panEdu = document.getElementById("panelTopEducators");
         const panStu = document.getElementById("panelTopStudents");
+        const panSup = document.getElementById("panelTopSupporters");
 
-        tabEdu.addEventListener("click", () => {
-            tabEdu.classList.add("active"); tabStu.classList.remove("active");
-            panEdu.classList.remove("hidden"); panStu.classList.add("hidden");
-        });
-        tabStu.addEventListener("click", () => {
-            tabStu.classList.add("active"); tabEdu.classList.remove("active");
-            panStu.classList.remove("hidden"); panEdu.classList.add("hidden");
-        });
+        function switchLTab(which) {
+            [tabEdu, tabStu, tabSup].forEach(b => b.classList.remove("active"));
+            [panEdu, panStu, panSup].forEach(p => p.classList.add("hidden"));
+            if (which === "stu") { tabStu.classList.add("active"); panStu.classList.remove("hidden"); }
+            else if (which === "sup") { tabSup.classList.add("active"); panSup.classList.remove("hidden"); }
+            else { tabEdu.classList.add("active"); panEdu.classList.remove("hidden"); }
+        }
+        tabEdu.addEventListener("click", () => switchLTab("edu"));
+        tabStu.addEventListener("click", () => switchLTab("stu"));
+        tabSup.addEventListener("click", () => switchLTab("sup"));
 
         async function loadLeaderboards() {
             const [
-                { data: tutors },
-                { data: reviews },
-                { data: events },
-                { data: swaps },
-                { data: swapReviews },
-                { data: users }
+                { data: tutors }, { data: reviews }, { data: events },
+                { data: swaps }, { data: swapReviews }, { data: users },
+                { data: completedProps }, { data: supporters }
             ] = await Promise.all([
-                supabase.from("tutors").select("id, name, avatar_url, category, subject, unlock_count, skill_swap_wanted").eq("status", "approved"),
+                supabase.from("tutors").select("id, name, owner_username, avatar_url, category, subject, skill_swap_wanted, last_active_at").eq("status", "approved"),
                 supabase.from("reviews").select("tutor_id, student_name, rating"),
-                supabase.from("events").select("educator_name").eq("status", "approved"),
+                supabase.from("events").select("educator_name, attendees_count").eq("status", "approved"),
                 supabase.from("skill_swaps").select("id, author_name").eq("status", "approved"),
                 supabase.from("swap_reviews").select("swap_id, reviewer_name, rating"),
-                supabase.rpc("get_student_leaderboard")
+                supabase.rpc("get_student_leaderboard"),
+                supabase.from("lesson_proposals").select("sender_name, receiver_name").eq("status", "completed"),
+                supabase.from("social_proof").select("*").eq("is_active", true).order("id", { ascending: false })
             ]);
 
-            // 1. EDUCATOR SCORING
+            // 1. EDUCATOR SCORING (No Unlock farming!)
             const eduList = (tutors || []).map(t => {
                 const revs = (reviews || []).filter(r => r.tutor_id === t.id);
                 let revPts = 0;
@@ -198,29 +215,30 @@
                     else revPts -= 15;
                 });
 
-                const clubCount = (events || []).filter(ev => ev.educator_name.toLowerCase() === t.name.toLowerCase()).length;
-                const unlockPts = (t.unlock_count || 0) * 5;
-                const clubPts = clubCount * 40;
-                const swapBonus = (t.skill_swap_wanted && t.skill_swap_wanted.trim()) ? 15 : 0;
+                const verifiedClubs = (events || []).filter(ev => ev.educator_name.toLowerCase() === t.name.toLowerCase() && (ev.attendees_count || 0) >= 1).length;
+                const handle = cleanHandle(t.owner_username || t.name);
+                const lessonsDone = (completedProps || []).filter(p => p.sender_name === handle || p.receiver_name === handle).length;
+                const hrs = t.last_active_at ? (Date.now() - new Date(t.last_active_at).getTime()) / 36e5 : 9999;
+                const actBonus = hrs <= 24 ? 20 : (hrs <= 168 ? 10 : 0);
+                const swapBonus = (t.skill_swap_wanted && t.skill_swap_wanted.trim()) ? 5 : 0;
 
-                const totalScore = Math.max(0, revPts + unlockPts + clubPts + swapBonus);
-                return { ...t, totalScore, revCount: revs.length, clubCount };
+                const totalScore = Math.max(0, revPts + (lessonsDone * 25) + (verifiedClubs * 40) + actBonus + swapBonus);
+                return { ...t, totalScore, revCount: revs.length, verifiedClubs };
             }).sort((a, b) => b.totalScore - a.totalScore);
 
             const eduBox = document.getElementById("educatorsRankList");
             if (eduList.length > 0) {
                 const top = eduList[0];
                 document.getElementById("topEduName").innerText = top.name;
-                document.getElementById("topEduStats").innerText = `${top.totalScore} pts • ${top.revCount} reviews • ${top.unlock_count || 0} student connects`;
-
+                document.getElementById("topEduStats").innerText = `${top.totalScore} pts • ${top.revCount} reviews • ${top.verifiedClubs} verified clubs`;
                 eduBox.innerHTML = eduList.map((t, i) => `
                     <div class="rank-row">
                         <div class="rank-left">
                             <div class="rank-num ${i < 3 ? 'rank-' + (i + 1) : ''}">${i + 1}</div>
                             <img src="${t.avatar_url || 'your-photo.jpg'}" onerror="this.src='your-photo.jpg'" style="width:45px; height:45px; border-radius:50%; object-fit:cover;">
                             <div>
-                                <strong style="color:#ffffff; font-size:15px;">${t.name}</strong>
-                                <span style="display:block; font-size:12px; color:#64748b;">${t.category} • ${t.subject} (${t.revCount} reviews, ${t.clubCount} clubs)</span>
+                                <strong style="color:#ffffff; font-size:15px;">${escapeHTML(t.name)}</strong>
+                                <span style="display:block; font-size:12px; color:#94a3b8;">${escapeHTML(t.category)} • ${escapeHTML(t.subject)} (${t.revCount} reviews)</span>
                             </div>
                         </div>
                         <div style="display:flex; align-items:center; gap:10px;">
@@ -233,44 +251,59 @@
                 eduBox.innerHTML = `<p style="color:#64748b;">No ranked educators yet.</p>`;
             }
 
-            // 2. STUDENT / LEARNER SCORING
+            // 2. LEARNER SCORING (No Ad-watching SP farming!)
             const stuList = (users || []).map(u => {
-                const uname = u.username.toLowerCase();
-                const revWritten = (reviews || []).filter(r => r.student_name.toLowerCase() === uname).length
-                                 + (swapReviews || []).filter(r => r.reviewer_name.toLowerCase() === uname).length;
-
-                const mySwaps = (swaps || []).filter(s => s.author_name.toLowerCase() === uname).map(s => s.id);
+                const uname = cleanHandle(u.username);
+                const revWritten = (reviews || []).filter(r => cleanHandle(r.student_name) === uname).length
+                                 + (swapReviews || []).filter(r => cleanHandle(r.reviewer_name) === uname).length;
+                const lessonsDone = (completedProps || []).filter(p => p.sender_name === uname || p.receiver_name === uname).length;
+                const mySwaps = (swaps || []).filter(s => cleanHandle(s.author_name) === uname).map(s => s.id);
                 let swapPts = 0;
                 (swapReviews || []).filter(sr => mySwaps.includes(sr.swap_id)).forEach(sr => {
                     if (sr.rating === 5) swapPts += 30;
                     else if (sr.rating === 4) swapPts += 20;
                 });
 
-                const totalScore = Math.max(0, (u.sp || 0) + (revWritten * 15) + swapPts - (u.penalty_pts || 0));
-                return { username: u.username, sp: u.sp || 0, revWritten, penalty: u.penalty_pts || 0, totalScore };
+                const totalScore = Math.max(0, (u.active_pts || 0) + (lessonsDone * 25) + (revWritten * 15) + swapPts - (u.penalty_pts || 0));
+                return { username: u.username, activePts: u.active_pts || 0, revWritten, totalScore };
             }).sort((a, b) => b.totalScore - a.totalScore);
 
             const stuBox = document.getElementById("studentsRankList");
             if (stuList.length > 0) {
                 const topS = stuList[0];
                 document.getElementById("topStuName").innerText = topS.username;
-                document.getElementById("topStuStats").innerText = `${topS.totalScore} pts • ${topS.sp} SP • ${topS.revWritten} reviews given`;
-
+                document.getElementById("topStuStats").innerText = `${topS.totalScore} pts • ${topS.revWritten} reviews • ${topS.activePts} active study pts`;
                 stuBox.innerHTML = stuList.map((s, i) => `
                     <div class="rank-row">
                         <div class="rank-left">
                             <div class="rank-num ${i < 3 ? 'rank-' + (i + 1) : ''}">${i + 1}</div>
                             <div>
-                                <strong style="color:#ffffff; font-size:15px;">${s.username}</strong>
-                                <span style="display:block; font-size:12px; color:#64748b;">${s.sp} SP • ${s.revWritten} reviews shared</span>
+                                <strong style="color:#ffffff; font-size:15px;">${escapeHTML(s.username)}</strong>
+                                <span style="display:block; font-size:12px; color:#94a3b8;">${s.revWritten} reviews • ${s.activePts} study time pts</span>
                             </div>
                         </div>
                         <span class="rank-score-pill" style="color:#10b981;">${s.totalScore} pts</span>
                     </div>`).join("");
             } else {
                 document.getElementById("topStuName").innerText = "Open Spot!";
-                stuBox.innerHTML = `<p style="color:#64748b;">Be the first learner to earn SP!</p>`;
+                stuBox.innerHTML = `<p style="color:#64748b;">Be the first active learner!</p>`;
             }
+
+            // 3. TOP SUPPORTERS (Yalnız real Wise/Patreon dəstəkçiləri!)
+            const realDonors = (supporters || []).filter(x => !x.action.toLowerCase().includes("joined sultan academy"));
+            document.getElementById("supportersRankList").innerHTML = realDonors.length === 0
+                ? `<p style="color:#94a3b8;">Be the first supporter on this board via Wise or Patreon!</p>`
+                : realDonors.map(d => `
+                    <div class="rank-row">
+                        <div class="rank-left">
+                            <div class="rank-num" style="background:linear-gradient(135deg,#ec4899,#f59e0b); color:#fff;">💚</div>
+                            <div>
+                                <strong style="color:#ffffff; font-size:15px;">${escapeHTML(d.name)}</strong>
+                                <span style="display:block; font-size:12px; color:#94a3b8;">${escapeHTML(d.action)}</span>
+                            </div>
+                        </div>
+                        <span style="font-size:11px; color:#64748b;">${escapeHTML(d.time_text)}</span>
+                    </div>`).join("");
         }
 
         document.addEventListener("DOMContentLoaded", loadLeaderboards);
