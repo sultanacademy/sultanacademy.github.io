@@ -165,7 +165,7 @@
 
     <script type="module">
         import { supabase, escapeHTML, SULTAN_CONFIG } from './js/config.js';
-        const { data } = await supabase.from('social_proof').select('*').eq('is_active', true).order('id', { ascending: false });
+        const { data } = await supabase.from('social_proof').select('*').eq('is_active', true).order('updated_at', { ascending: false });
         const donors = (data || []).filter(x => !x.action.toLowerCase().includes('joined sultan academy')).slice(0, 6);
         const box = document.getElementById('homeSupportersGrid');
         if (box) {
