@@ -100,14 +100,14 @@
             </div>
             <div id="tabShop" class="tab-panel">
                 <h3 style="margin-bottom: 12px; color: #f59e0b;">Add New Shop Item</h3>
-                <div class="form-grid">
-                    <input type="text" id="shopTitle" placeholder="Material Title">
-                    <input type="number" id="shopPrice" placeholder="Price in SP (e.g. 30)">
-                    <input type="text" id="shopCover" placeholder="Cover Image (e.g. book1.png)">
-                    <input type="url" id="shopDrive" placeholder="Download / Drive Link">
-                    <button class="btn" id="addShopBtn" style="max-width: 200px; background: #f59e0b;">Add to Shop</button>
+<div class="form-grid">
+                    <input type="text" id="spName" placeholder="Name (e.g. Aysel T.)">
+                    <input type="number" step="0.01" id="spAmount" placeholder="Amount $ (optional, e.g. 10)">
+                    <input type="text" id="spAction" placeholder="Method / Note (e.g. via Wise)">
+                    <input type="text" id="spTime" placeholder="Time text (e.g. 5 mins ago)">
+                    <button class="btn" id="addSpBtn" style="max-width: 200px;">Add to Live Feed</button>
                 </div>
-                <table><thead><tr><th>Title</th><th>Price (SP)</th><th>Delete</th></tr></thead><tbody id="shopTableBody"></tbody></table>
+                <table><thead><tr><th>Name</th><th>Action</th><th>Add +$</th><th>Action</th></tr></thead><tbody id="socialTableBody"></tbody></table>
             </div>
             <div id="tabSocial" class="tab-panel">
                 <h3 style="margin-bottom: 12px; color: #10b981;">🎁 Award +100 SP to #1 Learner of the Month</h3>
@@ -250,9 +250,20 @@ window._adminEventsCache = ev.data || [];
             document.getElementById("shopTableBody").innerHTML = (sh.data || []).map(x => `
                 <tr><td><b>${escapeHTML(x.title)}</b></td><td>${parseInt(x.price, 10)} SP</td><td><button class="btn-delete adm-del-btn" data-t="shop_items" data-id="${x.id}">Delete</button></td></tr>`).join("");
 
- document.getElementById("socialTableBody").innerHTML = (sp.data || []).map(x => `
-                <tr><td><b>${escapeHTML(x.name)}</b></td><td>${escapeHTML(x.action)}</td><td>${escapeHTML(x.time_text)}</td><td style="display:flex; gap:6px;">${!x.is_active ? `<button class="btn-approve adm-app-btn" data-t="social_proof" data-id="${x.id}">Approve</button>` : '<span style="color:#10b981;font-weight:700;">Live</span>'}<button class="btn-delete adm-del-btn" data-t="social_proof" data-id="${x.id}">Delete</button></td></tr>`).join("");
-            document.getElementById("feedbackTableBody").innerHTML = (fb.data || []).map(x => `
+window._adminSocialCache = sp.data || [];
+            document.getElementById("socialTableBody").innerHTML = (sp.data || []).map(x => `
+                <tr>
+                    <td><b>${escapeHTML(x.name)}</b><br><small style="color:#64748b;">${escapeHTML(x.time_text)}</small></td>
+                    <td>${escapeHTML(x.action)}</td>
+                    <td>
+                        ${!x.action.toLowerCase().includes("joined sultan academy") ? `
+                        <div style="display:flex; gap:4px; align-items:center;">
+                            <input type="number" step="0.01" min="1" class="add-amt-input" data-id="${x.id}" placeholder="+10" style="width:68px; padding:5px 7px; margin:0; font-size:12px;">
+                            <button type="button" class="btn-approve adm-add-amt-btn" data-id="${x.id}" style="padding:5px 9px; font-size:11px;">+$ Add</button>
+                        </div>` : '<span style="color:#64748b; font-size:11px;">Signup</span>'}
+                    </td>
+                    <td style="display:flex; gap:6px;">${!x.is_active ? `<button class="btn-approve adm-app-btn" data-t="social_proof" data-id="${x.id}">Approve</button>` : '<span style="color:#10b981;font-weight:700;">Live</span>'}<button class="btn-delete adm-del-btn" data-t="social_proof" data-id="${x.id}">Delete</button></td>
+                </tr>`).join("");            document.getElementById("feedbackTableBody").innerHTML = (fb.data || []).map(x => `
                 <tr><td><b>${escapeHTML(x.username)}</b></td><td>${escapeHTML(x.reason)}</td><td>${new Date(x.created_at).toLocaleDateString()}</td></tr>`).join("") || "<tr><td colspan='3'>No feedback yet.</td></tr>";
         }
 
@@ -311,13 +322,58 @@ if (tutorObj) {
             else alert("User not found.");
         });
 
+dashboardArea.addEventListener("click", async (e) => {
+            const addBtn = e.target.closest(".adm-add-amt-btn");
+            if (!addBtn) return;
+            const rowId = parseInt(addBtn.dataset.id, 10);
+            const input = dashboardArea.querySelector(`.add-amt-input[data-id="${rowId}"]`);
+            const addVal = parseFloat(input?.value || "0");
+            if (!addVal || addVal <= 0) return alert("Enter amount to add (e.g. 10)");
+
+            const item = (window._adminSocialCache || []).find(s => s.id === rowId);
+            if (!item) return;
+
+            const oldNumMatch = (item.action || "").match(/\$(\d+(?:\.\d+)?)/);
+            const baseAmt = Number(item.amount_usd || 0) > 0
+                ? Number(item.amount_usd)
+                : (oldNumMatch ? parseFloat(oldNumMatch[1]) : 0);
+            const newAmt = Number((baseAmt + addVal).toFixed(2));
+
+            let newAction = item.action || "";
+            if (/\$\d+(?:\.\d+)?/.test(newAction)) {
+                newAction = newAction.replace(/\$\d+(?:\.\d+)?/, `$${newAmt}`);
+            } else if (newAction.toLowerCase().startsWith("via ")) {
+                newAction = `donated $${newAmt} ${newAction}`;
+            } else {
+                newAction = `donated $${newAmt} • ${newAction}`;
+            }
+
+            await supabase.from('social_proof').update({
+                amount_usd: newAmt,
+                action: newAction,
+                time_text: 'Recently',
+                updated_at: new Date().toISOString()
+            }).eq('id', rowId);
+
+            loadAllAdminData();
+        });
+
         document.getElementById("addSpBtn").addEventListener("click", async () => {
             const name = document.getElementById("spName").value.trim();
-            const action = document.getElementById("spAction").value.trim();
+            const rawAmt = parseFloat(document.getElementById("spAmount").value || "0");
+            let action = document.getElementById("spAction").value.trim();
             const time_text = document.getElementById("spTime").value.trim() || "Recently";
-            if (!name || !action) return alert("Fill Name & Action!");
-            await supabase.from('social_proof').insert([{ name, action, time_text, is_active: true }]);
-            document.getElementById("spName").value = ""; document.getElementById("spAction").value = "";
+            if (!name || (!action && !rawAmt)) return alert("Fill Name & Method/Amount!");
+
+            if (rawAmt > 0 && !/\$\d+/.test(action)) {
+                action = action ? `donated $${rawAmt} ${action}` : `donated $${rawAmt}`;
+            }
+            await supabase.from('social_proof').insert([{
+                name, action, amount_usd: rawAmt > 0 ? rawAmt : 0, time_text, is_active: true, updated_at: new Date().toISOString()
+            }]);
+            document.getElementById("spName").value = "";
+            document.getElementById("spAmount").value = "";
+            document.getElementById("spAction").value = "";
             loadAllAdminData();
         });
 
