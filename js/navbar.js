@@ -443,9 +443,23 @@ window.addEventListener("beforeinstallprompt", (e) => {
             e.target.classList.add("hidden");
         }
     });
-    document.addEventListener("keydown", (e) => {
+document.addEventListener("keydown", (e) => {
         if (e.key === "Escape") {
             safeClickCloseIds.forEach(id => document.getElementById(id)?.classList.add("hidden"));
         }
     });
+
+    // Hər 5 aktiv dəqiqədə bir dəfə Leaderboard üçün aktivlik xalı (+2 pts, günlük limitli)
+    if (isLoggedIn) {
+        let lastInteraction = Date.now();
+        ["mousemove", "keydown", "scroll", "touchstart"].forEach(evt => {
+            window.addEventListener(evt, () => { lastInteraction = Date.now(); }, { passive: true });
+        });
+        setInterval(() => {
+            const userActiveNow = !document.hidden && (Date.now() - lastInteraction < 60000);
+            if (userActiveNow) {
+                supabase.rpc("add_active_time", { p_username: activeUser, p_token: activeToken }).catch(() => {});
+            }
+        }, 300000);
+    }
 });
