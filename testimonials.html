@@ -62,7 +62,7 @@
 
         async function loadTestimonials() {
             const grid = document.getElementById('testimonialsGrid');
-            const { data } = await supabase.from('testimonials').select('*').eq('status', 'approved').order('id', { ascending: false });
+            const { data } = await supabase.from('testimonials').select('*').eq('status', 'approved').order('updated_at', { ascending: false });
             if (!data || data.length === 0) {
                 grid.innerHTML = `<p style="grid-column: 1/-1; color: #64748b; font-size: 14px;">Be the first to share your experience below!</p>`;
                 return;
