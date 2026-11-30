@@ -18,8 +18,13 @@
             <p>Real voices from our global learning community.</p>
         </div>
 
-        <div class="testimonials-grid" id="testimonialsGrid">
+<div class="testimonials-grid" id="testimonialsGrid">
             <p class="loading-spinner"><i class="fas fa-spinner fa-spin"></i> Loading testimonials...</p>
+        </div>
+
+        <div id="testiSupportersWrap" style="margin: 20px 0 45px 0;">
+            <h3 style="color:#10b981; margin-bottom:16px;">💚 Our Supporters</h3>
+            <div id="testiSupportersGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;"></div>
         </div>
 
         <div class="testimonial-form-box">
@@ -89,6 +94,17 @@
             else { alert("Error sending testimonial."); }
             btn.disabled = false;
         });
+
+            const { data: supData } = await supabase.from('social_proof').select('*').eq('is_active', true).order('id', { ascending: false });
+        const donors = (supData || []).filter(x => !x.action.toLowerCase().includes('joined sultan academy')).slice(0, 6);
+        const supBox = document.getElementById('testiSupportersGrid');
+        if (supBox) {
+            supBox.innerHTML = donors.length === 0 ? `<p style="color:#64748b; font-size:13px;">Support our mission via Wise or Patreon to be featured here!</p>` : donors.map(d => `
+                <div style="background:#1e293b; border:1px solid rgba(16,185,129,0.35); border-radius:16px; padding:12px 16px; text-align:left;">
+                    <strong style="color:#fff; font-size:14px; display:block;">💚 ${escapeHTML(d.name)}</strong>
+                    <span style="color:#94a3b8; font-size:12px;">${escapeHTML(d.action)}</span>
+                </div>`).join('');
+        }
 
         loadTestimonials();
     </script>
