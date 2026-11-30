@@ -106,12 +106,17 @@ async function loadEducators() {
 
     injectSearchAndQuickFilters();
 
-    const [{ data: tutors, error }, { data: reviews }] = await Promise.all([
-        supabase.from("tutors").select("id, name, bio, owner_username, avatar_url, category, language, subject, price, discord_channel, offers_live_sessions, offers_free_trial, cal_link, skill_swap_wanted, status").eq("status", "approved").order("id", { ascending: false }),
+const [{ data: tutors, error }, { data: reviews }] = await Promise.all([
+        supabase.from("tutors").select("id, name, bio, owner_username, avatar_url, category, language, subject, price, discord_channel, offers_live_sessions, offers_free_trial, cal_link, skill_swap_wanted, status, last_active_at").eq("status", "approved").order("id", { ascending: false }),
         supabase.from("reviews").select("*").order("created_at", { ascending: false })
     ]);
 
-    allTutors = tutors || [];
+    // Aktiv olanlar həmişə yuxarıda sıralansın!
+    allTutors = (tutors || []).sort((a, b) => {
+        const ta = a.last_active_at ? new Date(a.last_active_at).getTime() : 0;
+        const tb = b.last_active_at ? new Date(b.last_active_at).getTime() : 0;
+        return tb - ta;
+    });
     allReviews = reviews || [];
 
     if (error || allTutors.length === 0) {
@@ -221,6 +226,12 @@ function renderEducators() {
         const safeDiscord = safeUrl(t.discord_channel, SULTAN_CONFIG.DISCORD_INVITE);
         const safeAvatar = safeUrl(t.avatar_url, "your-photo.jpg");
         const safeCal = t.cal_link ? safeUrl(t.cal_link, "") : "";
+        let activityBadge = "";
+        if (t.last_active_at) {
+            const hrs = (Date.now() - new Date(t.last_active_at).getTime()) / 36e5;
+            if (hrs <= 24) activityBadge = `<span style="color:#10b981; border-color:#10b981;">⚡ Active Today</span>`;
+            else if (hrs <= 168) activityBadge = `<span style="color:#38bdf8; border-color:#38bdf8;">🕒 Active This Week</span>`;
+        }
 
         const discordBtnHTML = isUnlocked
             ? `<a href="${safeDiscord}" target="_blank" rel="noopener" class="unlock-tutor-btn compact-btn"><i class="fab fa-discord"></i> Discord ✓</a>`
@@ -240,7 +251,8 @@ function renderEducators() {
                 </div>
             </div>
             <p class="tutor-bio">${t.bio ? `${escapeHTML(t.bio)}<br><small style="color:#94a3b8;">` : ''}${escapeHTML(mainCat)} • ${flag} ${escapeHTML(t.language)}${t.bio ? '</small>' : ''}</p>
-            <div class="tutor-tags">
+<div class="tutor-tags">
+                ${activityBadge}
                 <span>${escapeHTML(mainCat)}</span>
                 <span>${flag} ${escapeHTML(t.language)}</span>
                 ${t.offers_free_trial ? '<span style="color:#34d399; border-color:#34d399;">🎁 15m Free Trial</span>' : ''}
